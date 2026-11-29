@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/research/tech_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"better_transport"
+display_name = "Better Transportation"
+description = "Smarter traffic and bus lanes: shops and offices earn 15% more, roads cost less to maintain."
+cost = 4000
+points = 200.0
+requires = Array[StringName]([])
+effects = {"commercial_income": 1.15, "road_maintenance": 0.6}
+color = Color(0.7, 0.7, 0.75, 1)

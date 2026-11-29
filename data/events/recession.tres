@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EventDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"recession"
+title = "Economic recession"
+text = "A regional recession hits. Shops and factories are struggling."
+trigger = &"random"
+chance = 0.06
+min_day = 300
+cooldown_days = 400
+min_population = 200
+choices = Array[Dictionary]([{"label": "Stimulus package", "detail": "Pay 6,000 now; business income only drops 10% for 90 days.", "effects": {"money": -6000.0, "commercial_income": 0.9, "industrial_income": 0.9, "duration": 90.0}}, {"label": "Cut public spending", "detail": "Maintenance -25% for 90 days, business income -30%, satisfaction -8.", "effects": {"maintenance": 0.75, "commercial_income": 0.7, "industrial_income": 0.7, "satisfaction": -8.0, "duration": 90.0}}, {"label": "Ride it out", "detail": "Business income -30% for 120 days.", "effects": {"commercial_income": 0.7, "industrial_income": 0.7, "duration": 120.0}}])

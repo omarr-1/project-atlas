@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pocket_park"
+display_name = "Pocket Park"
+description = "A small green corner with trees and benches."
+category = 4
+footprint = Vector2i(1, 1)
+placement = 0
+unique = false
+needs_road = false
+build_cost = 250
+maintenance = 2
+housing = 0
+jobs = 0
+produces = {}
+consumes = {}
+storage = {}
+pollution = 0.0
+green = 2.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"park_small"
+color = Color(0.4, 0.75, 0.35, 1)
+floors = 1
+growable = false
+unlock_population = 0
+research = 0.0
+capacity = 0
+material_cost = 2
+build_days = 0
+culture = 0.3
+effects = {}

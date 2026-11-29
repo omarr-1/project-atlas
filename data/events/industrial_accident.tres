@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EventDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"industrial_accident"
+title = "Industrial accident"
+text = "A fire broke out at an industrial site. Production is halted while it is investigated."
+trigger = &"accident"
+chance = 0.08
+min_day = 90
+cooldown_days = 200
+min_population = 50
+choices = Array[Dictionary]([{"label": "Pay for a full clean-up", "detail": "Pay 3,500. Industry output -20% for 20 days.", "effects": {"money": -3500.0, "industrial_output": 0.8, "duration": 20.0}}, {"label": "Quick reopening", "detail": "Free, but industry output -10% and pollution +30% for 90 days, satisfaction -4.", "effects": {"industrial_output": 0.9, "pollution": 1.3, "satisfaction": -4.0, "duration": 90.0}}])

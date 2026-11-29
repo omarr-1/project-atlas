@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"solar_farm"
+display_name = "Solar Farm"
+description = "Clean electricity from the sun. Needs Renewable Energy."
+category = 5
+footprint = Vector2i(2, 2)
+placement = 0
+unique = false
+needs_road = false
+build_cost = 3600
+maintenance = 12
+housing = 0
+jobs = 2
+produces = {
+"electricity": 30.0
+}
+consumes = {}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &"renewable_energy"
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"solar"
+color = Color(0.2, 0.3, 0.55, 1)
+floors = 1
+growable = false
+unlock_population = 0
+research = 0.0
+capacity = 0
+material_cost = 30
+build_days = 0
+culture = 0.0
+effects = {}

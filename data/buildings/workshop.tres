@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/industrial/building-g.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/buildings/industrial/building-k.glb" id="m1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/industrial/building-p.glb" id="m2"]
+[ext_resource type="PackedScene" path="res://assets/buildings/industrial/building-t.glb" id="m3"]
+
+[resource]
+script = ExtResource("1")
+id = &"workshop"
+display_name = "Workshop"
+description = "Small industry that turns raw inputs into construction materials."
+category = 2
+footprint = Vector2i(2, 2)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 1800
+maintenance = 16
+housing = 0
+jobs = 20
+produces = {
+"materials": 8.0
+}
+consumes = {
+"electricity": 6.0,
+"water": 3.0
+}
+storage = {}
+pollution = 2.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"workshop"
+color = Color(0.7, 0.7, 0.72, 1)
+floors = 1
+growable = true
+unlock_population = 0
+research = 0.0
+capacity = 0
+material_cost = 15
+build_days = 0
+culture = 0.0
+effects = {}
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1"), ExtResource("m2"), ExtResource("m3")])
+model_fill = 0.88
+model_height = 1.0

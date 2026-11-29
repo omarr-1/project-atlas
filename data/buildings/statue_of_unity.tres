@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"statue_of_unity"
+display_name = "Statue of Unity"
+description = "A beacon of welcome by the river. Population growth +30%."
+category = 7
+footprint = Vector2i(2, 2)
+placement = 1
+unique = true
+needs_road = false
+build_cost = 26000
+maintenance = 40
+housing = 0
+jobs = 0
+produces = {}
+consumes = {}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"statue"
+color = Color(0.45, 0.72, 0.62, 1)
+floors = 1
+growable = false
+unlock_population = 700
+research = 0.0
+capacity = 0
+material_cost = 217
+build_days = 90
+culture = 9.0
+effects = {
+"growth": 1.3
+}

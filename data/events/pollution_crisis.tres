@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EventDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pollution_crisis"
+title = "Smog alert"
+text = "Air quality has become dangerous. Residents are angry."
+trigger = &"pollution"
+chance = 0.1
+min_day = 60
+cooldown_days = 200
+min_population = 0
+choices = Array[Dictionary]([{"label": "Temporary industry shutdown", "detail": "Industry output -50% and pollution -60% for 30 days.", "effects": {"industrial_output": 0.5, "pollution": 0.4, "duration": 30.0}}, {"label": "Plant trees city-wide", "detail": "Pay 4,000: pollution -25% for 180 days, +3 satisfaction.", "effects": {"money": -4000.0, "pollution": 0.75, "satisfaction": 3.0, "duration": 180.0}}, {"label": "Ignore it", "detail": "Satisfaction -10 for 90 days.", "effects": {"satisfaction": -10.0, "duration": 90.0}}])

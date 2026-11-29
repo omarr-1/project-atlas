@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-skyscraper-b.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-skyscraper-d.glb" id="m1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-m.glb" id="m2"]
+
+[resource]
+script = ExtResource("1")
+id = &"office_tower"
+display_name = "Office Tower"
+description = "Glass office tower for services and finance."
+category = 1
+footprint = Vector2i(2, 2)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 6800
+maintenance = 60
+housing = 0
+jobs = 140
+produces = {}
+consumes = {
+"electricity": 22.0,
+"water": 8.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &"advanced_construction"
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"office"
+color = Color(0.45, 0.65, 0.85, 1)
+floors = 10
+growable = false
+unlock_population = 0
+research = 0.0
+capacity = 0
+material_cost = 57
+build_days = 0
+culture = 0.0
+effects = {}
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1"), ExtResource("m2")])
+model_fill = 0.82
+model_height = 1.1

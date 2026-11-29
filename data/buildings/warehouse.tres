@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/industrial/building-c.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/buildings/industrial/building-m.glb" id="m1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/industrial/building-q.glb" id="m2"]
+
+[resource]
+script = ExtResource("1")
+id = &"warehouse"
+display_name = "Warehouse"
+description = "Stores food, materials and goods."
+category = 2
+footprint = Vector2i(2, 2)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 1600
+maintenance = 10
+housing = 0
+jobs = 6
+produces = {}
+consumes = {
+"electricity": 2.0
+}
+storage = {
+"food": 400.0,
+"materials": 400.0,
+"goods": 400.0
+}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"warehouse"
+color = Color(0.55, 0.6, 0.7, 1)
+floors = 1
+growable = false
+unlock_population = 80
+research = 0.0
+capacity = 0
+material_cost = 13
+build_days = 0
+culture = 0.0
+effects = {}
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1"), ExtResource("m2")])
+model_fill = 0.9
+model_height = 1.0

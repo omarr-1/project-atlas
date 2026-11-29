@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"town_hall"
+display_name = "Town Hall"
+description = "The seat of your administration. Every city has exactly one."
+category = 3
+footprint = Vector2i(2, 2)
+placement = 0
+unique = true
+needs_road = true
+build_cost = 0
+maintenance = 40
+housing = 0
+jobs = 15
+produces = {}
+consumes = {
+"electricity": 3.0,
+"water": 2.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"town_hall"
+color = Color(0.93, 0.9, 0.82, 1)
+floors = 1
+growable = false
+unlock_population = 0
+research = 0.0
+capacity = 0
+material_cost = 0
+build_days = 0
+culture = 1.0
+effects = {}

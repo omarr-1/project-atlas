@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/suburban/building-type-b.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/buildings/suburban/building-type-d.glb" id="m1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/suburban/building-type-n.glb" id="m2"]
+[ext_resource type="PackedScene" path="res://assets/buildings/suburban/building-type-s.glb" id="m3"]
+[ext_resource type="PackedScene" path="res://assets/buildings/suburban/building-type-u.glb" id="m4"]
+
+[resource]
+script = ExtResource("1")
+id = &"townhouse"
+display_name = "Townhouses"
+description = "A row of narrow modern townhouses."
+category = 0
+footprint = Vector2i(2, 1)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 900
+maintenance = 8
+housing = 14
+jobs = 0
+produces = {}
+consumes = {
+"electricity": 2.5,
+"water": 2.5,
+"food": 1.4
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"townhouse"
+color = Color(0.85, 0.55, 0.45, 1)
+floors = 1
+growable = true
+unlock_population = 60
+research = 0.0
+capacity = 0
+material_cost = 8
+build_days = 0
+culture = 0.0
+effects = {}
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1"), ExtResource("m2"), ExtResource("m3"), ExtResource("m4")])
+model_fill = 0.92
+model_height = 1.0

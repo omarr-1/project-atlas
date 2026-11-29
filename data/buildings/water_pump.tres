@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"water_pump"
+display_name = "Water Pump"
+description = "Pumps water from the river. Must be built next to water."
+category = 5
+footprint = Vector2i(1, 1)
+placement = 1
+unique = false
+needs_road = true
+build_cost = 1400
+maintenance = 14
+housing = 0
+jobs = 4
+produces = {
+"water": 60.0
+}
+consumes = {
+"electricity": 4.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"water_pump"
+color = Color(0.3, 0.6, 0.9, 1)
+floors = 1
+growable = false
+unlock_population = 0
+research = 0.0
+capacity = 0
+material_cost = 12
+build_days = 0
+culture = 0.0
+effects = {}

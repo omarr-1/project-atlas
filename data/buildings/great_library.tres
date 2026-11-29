@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"great_library"
+display_name = "Great Library"
+description = "All the knowledge of the region. Research +30%."
+category = 7
+footprint = Vector2i(3, 3)
+placement = 0
+unique = true
+needs_road = true
+build_cost = 18000
+maintenance = 35
+housing = 0
+jobs = 0
+produces = {}
+consumes = {}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"library"
+color = Color(0.93, 0.9, 0.82, 1)
+floors = 1
+growable = false
+unlock_population = 300
+research = 0.0
+capacity = 0
+material_cost = 150
+build_days = 80
+culture = 8.0
+effects = {
+"research": 1.3
+}

@@ -1,0 +1,396 @@
+extends Node
+## Headless test suite. Run:  godot --headless --path . res://tests/test_runner.tscn
+## Prints "RESULT: PASS (0 failure(s))" when everything works.
+
+var failures := 0
+var checks := 0
+var city: City
+
+
+func check(cond: bool, what: String) -> void:
+	checks += 1
+	if cond:
+		print("  ok   ", what)
+	else:
+		failures += 1
+		print("  FAIL ", what)
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	test_catalog()
+	test_grid()
+	await test_city()
+	print("\nRESULT: %s (%d failure(s), %d checks)" % ["PASS" if failures == 0 else "FAIL", failures, checks])
+	get_tree().quit(1 if failures > 0 else 0)
+
+
+func test_catalog() -> void:
+	print("== Catalog & data")
+	check(Catalog.load_errors.is_empty(), "all building data valid %s" % str(Catalog.load_errors))
+	check(Catalog.buildings.size() >= 25, "buildings loaded (%d)" % Catalog.buildings.size())
+	check(Catalog.resources.size() == 5, "5 resources loaded")
+	check(Catalog.techs.size() >= 8, "technologies loaded")
+	check(Catalog.events.size() >= 8, "events loaded")
+	for id: StringName in Catalog.buildings:
+		var d: BuildingDef = Catalog.buildings[id]
+		check(BuildingVisuals.has_style(d.visual), "%s has a visual style" % id)
+		for r: String in d.produces.keys() + d.consumes.keys() + d.storage.keys():
+			check(Catalog.resources.has(StringName(r)), "%s uses known resource %s" % [id, r])
+		if d.requires_tech != &"":
+			check(Catalog.techs.has(d.requires_tech), "%s requires known tech" % id)
+		if d.upgrade_to != &"":
+			var to := Catalog.get_building(d.upgrade_to)
+			check(to != null and to.footprint == d.footprint, "%s upgrades to same-size building" % id)
+	for id: StringName in Catalog.techs:
+		for r in (Catalog.techs[id] as TechDef).requires:
+			check(Catalog.techs.has(r), "tech %s prerequisite exists" % id)
+	for id: StringName in Catalog.events:
+		check((Catalog.events[id] as EventDef).choices.size() >= 2, "event %s has choices" % id)
+
+
+func test_grid() -> void:
+	print("== Grid")
+	var g := CityGrid.new(Vector2i(20, 20))
+	g.districts.append(Rect2i(0, 0, 10, 20))
+	for c: Vector2i in [Vector2i(0, 0), Vector2i(5, 7), Vector2i(19, 19)]:
+		check(g.world_to_cell(g.cell_to_world(c)) == c, "cell %s round trip" % c)
+	var house := Catalog.get_building(&"house_small")
+	var fac := Catalog.get_building(&"factory")
+	check(fac.size_rotated(1) == Vector2i(2, 3), "rotated footprint swaps")
+	check(CityGrid.origin_for_center(Vector2i(5, 5), Vector2i(3, 2)) == Vector2i(4, 5), "centred origin")
+	check(g.check_area(Vector2i(1, 1), Vector2i(3, 2)) == CityGrid.Check.OK, "free land OK")
+	check(g.check_area(Vector2i(9, 1), Vector2i(3, 2)) == CityGrid.Check.LOCKED, "unowned land rejected")
+	check(g.check_area(Vector2i(-1, 1), Vector2i(2, 2)) == CityGrid.Check.OUT_OF_MAP, "outside map rejected")
+	g.set_type(Vector2i(3, 10), CityGrid.CellType.WATER)
+	check(g.check_area(Vector2i(2, 9), Vector2i(2, 2)) == CityGrid.Check.WATER, "water rejected")
+	check(g.check_area(Vector2i(3, 12), Vector2i(1, 1), BuildingDef.Placement.NEAR_WATER) == CityGrid.Check.NOT_NEAR_WATER, "pump needs water")
+	check(g.check_area(Vector2i(4, 10), Vector2i(1, 1), BuildingDef.Placement.NEAR_WATER) == CityGrid.Check.OK, "pump next to water OK")
+	g.occupy(Vector2i(1, 1), Vector2i(3, 2), 7)
+	check(g.check_area(Vector2i(2, 2), Vector2i(1, 1)) == CityGrid.Check.OCCUPIED, "overlap rejected")
+	g.release(Vector2i(1, 1), Vector2i(3, 2), 7)
+	check(g.check_area(Vector2i(2, 2), Vector2i(1, 1)) == CityGrid.Check.OK, "released cells free")
+	var path := ConstructionController.road_path(Vector2i(0, 0), Vector2i(3, 2))
+	check(path.size() == 6 and path[-1] == Vector2i(3, 2), "L-shaped road path")
+	check(house.validate().is_empty(), "house data valid")
+
+
+func test_city() -> void:
+	print("== City simulation")
+	city = (load("res://scenes/city/city.tscn") as PackedScene).instantiate()
+	add_child(city)
+	await get_tree().process_frame
+	city.clock.set_speed(0)
+	city.events.enabled = false
+	var bm := city.buildings
+	check(bm.count(&"town_hall") == 1, "town hall placed")
+	check(bm.is_road_at(Vector2i(0, City.HIGHWAY_ROW)), "highway reaches map edge")
+	city.infrastructure.update()
+	var th: Building
+	for b: Building in bm.buildings.values():
+		if b.def.id == &"town_hall":
+			th = b
+	check(city.infrastructure.has_access(th), "town hall connected to highway")
+	check(bm.demolish(th.uid) != "", "town hall can't be demolished")
+	# --- Construction & demolition
+	var money0 := city.economy.money
+	var shop := Catalog.get_building(&"corner_shop")
+	var origin := Vector2i(46, 40)
+	check(city.construction.placement_problem(shop, origin, 0) == "", "shop placement valid")
+	check(city.pay_for(shop) == "", "shop paid")
+	var b := bm.place(shop, origin, 0)
+	check(b != null, "shop placed")
+	check(city.economy.money < money0 - shop.build_cost + 1, "construction cost deducted")
+	check(bm.check_placement(shop, origin, 0) != "", "can't place on top")
+	check(bm.demolish(b.uid) == "", "shop demolished")
+	check(bm.grid.occupant(origin) == 0, "cells freed after demolish")
+	# Roads auto-tile
+	var road := Catalog.get_building(&"road")
+	bm.place(road, Vector2i(46, 50), 0, false)
+	check(bm.road_mask(Vector2i(46, 50)) & 8 != 0, "new road links to the street west of it")
+	# --- Economy: taxes change income
+	city.population.population = 100
+	var inc_a := float(city.economy.income_rates()["residential"])
+	city.economy.set_tax("residential", 0.15)
+	var inc_b := float(city.economy.income_rates()["residential"])
+	check(inc_b > inc_a, "higher tax -> more residential income")
+	city.population.count_capacity()
+	city.economy.set_tax("residential", 0.09)
+	# --- Resources: build power + water and check production/consumption
+	var pump := Catalog.get_building(&"water_pump")
+	var pump_cell := Vector2i(-1, -1)
+	for y in range(40, 60):
+		for x in range(48, 60):
+			if pump_cell.x < 0 and bm.check_placement(pump, Vector2i(x, y), 0) == "":
+				pump_cell = Vector2i(x, y)
+	check(pump_cell.x >= 0, "found a riverside spot for a pump")
+	bm.place(pump, pump_cell, 0, false)
+	# connect the pump with a road to the street
+	for c in ConstructionController.road_path(Vector2i(46, City.HIGHWAY_ROW), Vector2i(pump_cell.x, City.HIGHWAY_ROW)):
+		if not bm.is_road_at(c):
+			bm.place(road, c, 0, false)
+	for c in ConstructionController.road_path(Vector2i(pump_cell.x - 1, City.HIGHWAY_ROW), Vector2i(pump_cell.x - 1, pump_cell.y)):
+		if not bm.is_road_at(c) and bm.check_placement(road, c, 0) == "":
+			bm.place(road, c, 0, false)
+	var plant := bm.place(Catalog.get_building(&"coal_plant"), Vector2i(46, 52), 0, false)
+	check(plant != null, "coal plant placed")
+	city.population.population = city.population.housing
+	_run_days(3)
+	var e: Dictionary = city.resources.stats[&"electricity"]
+	check(float(e.production) >= 70.0, "power plant produces electricity (%s)" % e.production)
+	check(float(city.resources.stats[&"water"].production) > 30.0, "pump produces water")
+	# Shortage: remove the plant -> big consumer loses power
+	var fac := bm.place(Catalog.get_building(&"factory"), Vector2i(46, 40), 0, false)
+	check(fac != null, "factory placed")
+	bm.demolish(plant.uid)
+	_run_days(2)
+	check(fac.state == Building.State.NO_POWER, "factory switched off by power shortage (%s)" % Building.STATE_TEXT[fac.state])
+	check(float(city.resources.stats[&"electricity"].shortage) > 0.0, "shortage reported")
+	# --- Population responds to housing and satisfaction
+	var zone_cells: Array[Vector2i] = []
+	for x in range(46, 56):
+		zone_cells.append(Vector2i(x, City.HIGHWAY_ROW - 1))
+	city.zoning.paint(zone_cells, ZoningManager.Zone.RESIDENTIAL)
+	plant = bm.place(Catalog.get_building(&"coal_plant"), Vector2i(46, 55), 0, false)
+	_run_days(2)
+	var homes0 := city.population.housing
+	city.population.demand["residential"] = 90.0
+	var grown := city.zoning.grow_one(ZoningManager.Zone.RESIDENTIAL)
+	check(grown != null and grown.private, "developers build on residential zone")
+	_run_days(1)
+	check(city.population.housing > homes0, "housing capacity increased")
+	var pop0 := city.population.population
+	_run_days(20)
+	check(city.population.population > pop0, "population grows with free housing (%.1f -> %.1f)" % [pop0, city.population.population])
+	city.economy.set_tax("residential", 0.25)
+	var s_high := 0.0
+	_run_days(1)
+	s_high = city.population.satisfaction_target
+	city.economy.set_tax("residential", 0.05)
+	_run_days(1)
+	check(city.population.satisfaction_target > s_high, "lower taxes -> happier citizens")
+	city.economy.set_tax("residential", 0.09)
+	# --- Environment
+	var pol0 := city.environment.industrial_pollution
+	bm.place(Catalog.get_building(&"workshop"), Vector2i(36, 55), 0, false)
+	city.environment._timer = 0
+	city.environment.daily()
+	check(city.environment.industrial_pollution > pol0, "industry adds pollution")
+	# --- Disconnected building gets NO_ROAD
+	var lone := bm.place(Catalog.get_building(&"clinic"), Vector2i(30, 30), 0, false)
+	_run_days(1)
+	check(lone.state == Building.State.NO_ROAD, "building away from roads has no access")
+	# --- Research
+	city.economy.money = 50000
+	check(city.research.start(&"improved_power") == "", "research started")
+	check(city.research.start(&"advanced_construction") != "", "only one project at a time")
+	city.research.add_points(1000)
+	check(city.research.is_done(&"improved_power"), "research finished")
+	check(is_equal_approx(city.mods.mult("electricity_production"), 1.25), "tech applies modifier")
+	check(not city.is_available(Catalog.get_building(&"wind_turbine")), "wind needs renewable research")
+	# --- Events
+	var ev: EventDef = Catalog.events[&"power_shortage"]
+	var money_before := city.economy.money
+	city.events.fire(ev)
+	check(city.events.choose(0) == "", "event choice applied")
+	check(city.mods.add("electricity_import") > City.REGIONAL_POWER, "event effect active (power import)")
+	_run_days(1)
+	check(city.economy.month_expense.get("Events", 0.0) > 0.0 or city.economy.money < money_before, "event costs money")
+	# --- Land
+	print("-- land")
+	city.population.population = 300
+	city.economy.money = 100000
+	check(city.progression.buy_plot(0) == "", "bought North Fields")
+	check(bm.grid.is_owned(Vector2i(40, 10)), "new land is buildable")
+	city.population.population = minf(300, city.population.housing)
+	print("-- upgrade")
+	# --- Upgrade
+	var apt := bm.place(Catalog.get_building(&"pocket_park"), Vector2i(30, 44), 0, false)
+	check(city.construction.upgrade_info(apt).has("error"), "parks don't upgrade")
+	var lvl_pump: Building
+	for x in bm.buildings.values():
+		if (x as Building).def.id == &"water_pump":
+			lvl_pump = x
+	check(city.construction.upgrade(lvl_pump) == "" and lvl_pump.level == 2, "utility upgraded to level 2")
+	print("-- wonders")
+	city.population.peak_population = 5000
+	var pyr := Catalog.get_building(&"great_pyramid")
+	check(pyr.category == BuildingDef.Category.WONDERS and pyr.build_days > 0, "pyramid is a timed wonder")
+	var spot := Vector2i(-1, -1)
+	for y in range(30, 64):
+		for x in range(30, 64):
+			if spot.x < 0 and city.construction.placement_problem(pyr, Vector2i(x, y), 0) == "":
+				spot = Vector2i(x, y)
+	check(spot.x >= 0, "found a spot for the pyramid")
+	var wb := bm.place(pyr, spot, 0, false)
+	check(wb.construction_left == pyr.build_days, "wonder starts under construction")
+	city.infrastructure.update()
+	city.resources.daily()
+	check(wb.state == Building.State.CONSTRUCTION, "construction site doesn't operate")
+	var mat0 := city.mods.mult("material_use")
+	for i in pyr.build_days:
+		city.culture.daily()
+	check(wb.construction_left == 0, "wonder finished after build_days")
+	check(city.culture.claimed.get(&"great_pyramid") == CultureManager.PLAYER, "wonder claimed by player")
+	check(city.mods.mult("material_use") < mat0, "wonder effect applied")
+	check(city.culture.wonder_problem(pyr) != "", "can't build the same wonder twice")
+	var lib := Catalog.get_building(&"great_library")
+	var lib_spot := Vector2i(-1, -1)
+	for y in range(30, 64):
+		for x in range(30, 64):
+			if lib_spot.x < 0 and city.construction.placement_problem(lib, Vector2i(x, y), 0) == "":
+				lib_spot = Vector2i(x, y)
+	var lb := bm.place(lib, lib_spot, 0, false)
+	var m_before := city.economy.money
+	city.culture.rival_completed(&"great_library", &"valoria", "Valoria")
+	check(not is_instance_valid(lb) or lb.is_queued_for_deletion() or not bm.buildings.has(lb.uid), "rival completion removes our site")
+	check(city.economy.money > m_before, "half the cost refunded")
+	check(city.culture.wonder_problem(lib).contains("Valoria"), "lock reason names the rival")
+	check(city.culture.culture_rate >= 0.0 and city.culture.culture_total > 0.0, "culture accumulates")
+	print("-- diplomacy")
+	var dip := city.diplomacy
+	check(dip.rivals.size() == 3, "three rival cities loaded")
+	var val := dip.rival(&"valoria")
+	var p0: float = city.resources.stats[&"electricity"].production
+	check(dip.toggle_deal(&"valoria", "power deal") == "" and dip.has_deal(val, "power deal"), "power deal signed")
+	city.resources.daily()
+	check(city.resources.stats[&"electricity"].production > p0, "power deal adds electricity")
+	var rel0 := float(val.relation)
+	city.economy.money = 100000
+	check(dip.gift(&"valoria") == "" and float(val.relation) > rel0, "gift improves relations")
+	check(dip.toggle_embargo(&"valoria") == "" and not dip.has_deal(val, "power deal"), "embargo cancels deals")
+	dip.toggle_embargo(&"valoria")
+	check(dip.declare_war(&"korvath") == "" and dip.rival(&"korvath").at_war, "war declared")
+	check(dip.buy_peace(&"korvath") == "" and not dip.rival(&"korvath").at_war, "peace bought")
+	var pop_r := float(dip.rival(&"lumen").population)
+	for i in 3:
+		dip.monthly()
+	check(float(dip.rival(&"lumen").population) > pop_r, "rivals grow monthly")
+	check(dip.player_score() > 0 and dip.rival_score(val) > 0, "scores computed")
+	city.terrain.update_rival_skylines(dip.rivals)
+	check(city.terrain.get_node_or_null("Skyline_lumen") != null, "rival skyline on the horizon")
+	var lp := Catalog.get_building(&"hanging_gardens")
+	var lp_spot := Vector2i(-1, -1)
+	for y in range(30, 64):
+		for x in range(30, 64):
+			if lp_spot.x < 0 and city.construction.placement_problem(lp, Vector2i(x, y), 0) == "":
+				lp_spot = Vector2i(x, y)
+	var gb := bm.place(lp, lp_spot, 0, false)
+	for i in 10:
+		city.culture.daily()
+	var gardens_left := gb.construction_left
+	var culture_s := city.culture.culture_total
+	var rel_s := float(val.relation)
+	print("-- move & rotate")
+	var park := bm.place(Catalog.get_building(&"pocket_park"), lp_spot + Vector2i(0, 4), 0, false)
+	if park == null:
+		for y in range(30, 64):
+			for x in range(30, 64):
+				if park == null and bm.check_placement(Catalog.get_building(&"pocket_park"), Vector2i(x, y), 0) == "":
+					park = bm.place(Catalog.get_building(&"pocket_park"), Vector2i(x, y), 0, false)
+	var free_spot := Vector2i(-1, -1)
+	for y in range(30, 64):
+		for x in range(30, 64):
+			if free_spot.x < 0 and bm.check_placement(park.def, Vector2i(x, y), 0) == "":
+				free_spot = Vector2i(x, y)
+	var old_origin := park.origin
+	check(bm.move(park, free_spot, 1) == "" and park.origin == free_spot and park.rot == 1, "building moved and rotated")
+	check(bm.building_at(free_spot) == park and bm.building_at(old_origin) != park, "grid follows the move")
+	check(city.construction.rotate_in_place(park) == "" and park.rot == 2, "rotate in place")
+	var th2: Building
+	for x in bm.buildings.values():
+		if (x as Building).def.id == &"town_hall":
+			th2 = x
+	check(bm.move(park, th2.origin, 0) != "", "can't move onto another building")
+	check(bm.check_move(bm.building_at(Vector2i(45, 40)), Vector2i(45, 41), 0) != "" if bm.building_at(Vector2i(45, 40)) and bm.building_at(Vector2i(45, 40)).def.is_road() else true, "roads can't be moved")
+	print("-- people & tutorial")
+	city.infrastructure.update()
+	var pop_keep := city.population.population
+	city.population.population = 200
+	city.pedestrians._process(0.1)
+	city.population.population = pop_keep
+	check(city.pedestrians.count() > 0, "pedestrians walk the streets (%d)" % city.pedestrians.count())
+	for i in 30:
+		city.pedestrians._process(0.1)
+	var npc_walkers := 0
+	for wp in city.pedestrians._people:
+		if wp.has("npc"):
+			npc_walkers += 1
+	check(npc_walkers == NpcManager.CHARACTERS.size(), "named characters walk the streets")
+	var someone: Dictionary = {}
+	for wp in city.pedestrians._people:
+		if wp.has("who"):
+			someone = wp
+	check(not someone.is_empty() and String(someone.who.name) != "", "citizens have names")
+	check(city.npcs.thought_for(someone.who) != "" and city.npcs.occupation(someone.who) != "", "citizens have thoughts and jobs")
+	print("-- npc requests")
+	var npcs := city.npcs
+	npcs.state[&"leila"].cooldown = 0
+	npcs.daily()
+	var offer: Dictionary = npcs.state[&"leila"].offer
+	check(not offer.is_empty() and npcs.marker(&"leila") == "!", "ranger offers a request")
+	npcs.accept(&"leila")
+	check(npcs.marker(&"leila") == "..." and npcs.state[&"leila"].offer.is_empty(), "request accepted")
+	var need := int(offer.amount)
+	var placed_parks := 0
+	var pdef := Catalog.get_building(offer.key)
+	for y in range(28, 68):
+		for x in range(28, 68):
+			if placed_parks < need and bm.check_placement(pdef, Vector2i(x, y), 0) == "":
+				bm.place(pdef, Vector2i(x, y), 0, false)
+				placed_parks += 1
+	var money_npc := city.economy.money
+	npcs.daily()
+	check(npcs.state[&"leila"].active.is_empty() and city.economy.money > money_npc, "request completed and rewarded")
+	npcs.state[&"karim"].cooldown = 0
+	npcs.daily()
+	npcs.accept(&"karim")
+	var karim_q: Dictionary = npcs.state[&"karim"].active
+	city.hud.start_tutorial()
+	check(city.hud.tutorial != null and city.tutorial_active and not city.events.enabled, "tutorial runs and holds back events")
+	city.hud.tutorial._advance()
+	city.hud.tutorial._advance()
+	check(city.hud.tutorial.step == 2, "tutorial steps advance")
+	city.hud.tutorial.finish()
+	check(not city.tutorial_active and Game.tutorial_done, "tutorial can be finished")
+	print("-- save")
+	# --- Save / load round trip
+	var data := city.serialize()
+	data["version"] = SaveManager.VERSION
+	data["game"] = SaveManager.GAME_ID
+	check(SaveManager.validate(data) == "", "save data validates")
+	var json := JSON.stringify(data)
+	var back: Dictionary = JSON.parse_string(json)
+	var n_buildings := bm.buildings.size()
+	var money_s := city.economy.money
+	var pop_s := city.population.population
+	var day_s := city.clock.day
+	city.queue_free()
+	await get_tree().process_frame
+	Game.pending_load = back
+	var c2: City = (load("res://scenes/city/city.tscn") as PackedScene).instantiate()
+	add_child(c2)
+	await get_tree().process_frame
+	check(c2.buildings.buildings.size() == n_buildings, "all buildings restored (%d/%d)" % [c2.buildings.buildings.size(), n_buildings])
+	check(is_equal_approx(c2.economy.money, money_s), "money restored")
+	check(absf(c2.population.population - pop_s) < 0.01, "population restored")
+	check(c2.clock.day == day_s, "date restored")
+	check(c2.research.is_done(&"improved_power") and is_equal_approx(c2.mods.mult("electricity_production"), 1.25), "research restored once")
+	check(c2.progression.plots_owned.has(0) and c2.buildings.grid.is_owned(Vector2i(40, 10)), "land restored")
+	check(c2.culture.claimed.get(&"great_pyramid") == CultureManager.PLAYER and c2.culture.claimed.get(&"great_library") == &"valoria", "wonder claims restored")
+	check(is_equal_approx(c2.culture.culture_total, culture_s), "culture restored")
+	check(is_equal_approx(float(c2.diplomacy.rival(&"valoria").relation), rel_s), "rival relations restored")
+	var g2: Building = null
+	for x in c2.buildings.buildings.values():
+		if (x as Building).def.id == &"hanging_gardens":
+			g2 = x
+	check(g2 != null and g2.construction_left == gardens_left, "construction progress restored")
+	check(c2.npcs.state[&"karim"].active.get("text", "") == karim_q.get("text", "-") and (c2.npcs.state[&"leila"].done as Array).size() == 1, "npc requests restored")
+	var bad := {"game": "OTHER"}
+	check(SaveManager.validate(bad) != "", "invalid save rejected")
+	c2.queue_free()
+
+
+func _run_days(n: int) -> void:
+	for i in n:
+		city.clock.step()

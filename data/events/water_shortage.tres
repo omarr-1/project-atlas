@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EventDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"water_shortage"
+title = "Water shortage"
+text = "Taps are running dry in parts of the city."
+trigger = &"water_shortage"
+chance = 0.1
+min_day = 10
+cooldown_days = 120
+min_population = 0
+choices = Array[Dictionary]([{"label": "Emergency water trucks", "detail": "Import 50 m³/day for 60 days at 90 per day.", "effects": {"water_import": 50.0, "daily_cost": 90.0, "duration": 60.0}}, {"label": "Water restrictions", "detail": "Consumption -20% for 90 days, satisfaction -5.", "effects": {"water_consumption": 0.8, "satisfaction": -5.0, "duration": 90.0}}, {"label": "Do nothing", "detail": "Hope it rains. Shortages continue.", "effects": {}}])

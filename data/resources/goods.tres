@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ResourceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/resource_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"goods"
+display_name = "Industrial goods"
+unit = "t"
+storable = true
+color = Color(0.75, 0.55, 0.95, 1)
+description = "Made by factories from materials; sold in shops or exported for profit."

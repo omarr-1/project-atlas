@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"recycling_center"
+display_name = "Recycling Centre"
+description = "Clean waste processing that also recovers materials. Needs Environmental Technology."
+category = 5
+footprint = Vector2i(2, 2)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 4200
+maintenance = 40
+housing = 0
+jobs = 20
+produces = {
+"materials": 4.0
+}
+consumes = {
+"electricity": 6.0
+}
+storage = {}
+pollution = 0.5
+green = 0.0
+service = &"waste"
+service_radius = 0
+requires_tech = &"environmental_tech"
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"recycling"
+color = Color(0.3, 0.65, 0.45, 1)
+floors = 1
+growable = false
+unlock_population = 0
+research = 0.0
+capacity = 1200
+material_cost = 35
+build_days = 0
+culture = 0.0
+effects = {}

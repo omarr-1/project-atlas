@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RivalDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/diplomacy/rival_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"valoria"
+city_name = "Valoria"
+leader = "Queen Isadora"
+personality = &"merchant"
+color = Color(0.95, 0.75, 0.3, 1)
+angle = 40.0
+start_population = 900
+military = 30
+description = "A wealthy trading republic up the river. Loves deals, hates embargoes."

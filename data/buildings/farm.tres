@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"farm"
+display_name = "Farm"
+description = "Fields and a barn. Produces food."
+category = 2
+footprint = Vector2i(3, 3)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 1500
+maintenance = 12
+housing = 0
+jobs = 12
+produces = {
+"food": 24.0
+}
+consumes = {
+"water": 6.0,
+"electricity": 1.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"farm"
+color = Color(0.85, 0.75, 0.35, 1)
+floors = 1
+growable = false
+unlock_population = 0
+research = 0.0
+capacity = 0
+material_cost = 12
+build_days = 0
+culture = 0.0
+effects = {}

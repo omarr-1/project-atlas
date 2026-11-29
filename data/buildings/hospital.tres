@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hospital"
+display_name = "Hospital"
+description = "Large hospital covering a wide area. Needs Modern Healthcare."
+category = 3
+footprint = Vector2i(3, 3)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 8000
+maintenance = 120
+housing = 0
+jobs = 80
+produces = {}
+consumes = {
+"electricity": 14.0,
+"water": 10.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &"health"
+service_radius = 26
+requires_tech = &"modern_healthcare"
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"hospital"
+color = Color(0.95, 0.96, 0.98, 1)
+floors = 1
+growable = false
+unlock_population = 0
+research = 0.0
+capacity = 0
+material_cost = 67
+build_days = 0
+culture = 0.0
+effects = {}

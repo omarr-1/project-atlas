@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-a.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-b.glb" id="m1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-d.glb" id="m2"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-f.glb" id="m3"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-g.glb" id="m4"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-h.glb" id="m5"]
+
+[resource]
+script = ExtResource("1")
+id = &"apartment_block"
+display_name = "Apartment Block"
+description = "Five storeys of compact apartments."
+category = 0
+footprint = Vector2i(2, 2)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 3200
+maintenance = 30
+housing = 60
+jobs = 0
+produces = {}
+consumes = {
+"electricity": 9.0,
+"water": 9.0,
+"food": 6.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &"residential_tower"
+upgrade_cost = 4500
+visual = &"apartment"
+color = Color(0.93, 0.93, 0.9, 1)
+floors = 5
+growable = true
+unlock_population = 200
+research = 0.0
+capacity = 0
+material_cost = 27
+build_days = 0
+culture = 0.0
+effects = {}
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1"), ExtResource("m2"), ExtResource("m3"), ExtResource("m4"), ExtResource("m5")])
+model_fill = 0.88
+model_height = 1.0

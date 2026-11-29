@@ -1,0 +1,53 @@
+# PROJECT ATLAS
+*Build a city. Manage a civilization. Shape its future.*
+
+A 3D city-building and management strategy game made with Godot 4.
+
+## How to play
+1. **Zones** — open *Zones* in the bottom bar and drag to paint Residential, Commercial or Industrial land next to roads.
+   Private developers build there when the **R C I demand bars** (bottom right) are high and there is spare power and water.
+2. **Roads** (T) — drag to draw. Power lines and water pipes run along roads; every network must reach the **highway** at the map edge.
+3. **Power & water** — build a power plant and water pumps (next to the river). Shortages switch buildings off.
+4. **Services & parks** — clinics, schools, police and fire stations cover a radius; parks clean the air. They raise satisfaction.
+5. **Economy** — set taxes in the Dashboard (Tab). Higher taxes = more money but unhappier citizens and fewer businesses. Take loans if needed; don't stay in debt.
+6. **Resources** — farms make food, workshops make materials, factories turn materials into goods. Surplus is exported for money.
+7. **Research** — unlock renewable energy, high-rises, hospitals and efficiency upgrades.
+8. **Events** — shortages, recessions, accidents and booms ask you to decide; every choice has consequences.
+9. **Land** — buy new districts as your population grows. Complete the **goals** for cash rewards.
+10. **Wonders & culture** — the *Wonders* tab holds 9 world wonders. Each takes weeks to build and gives a big permanent
+    bonus. Every wonder exists only once in the region: if a rival finishes it first, your site is lost (half refunded).
+    Culture (wonders, parks, plazas, schools, the university) brings tourism income every day; the first city to
+    50,000 culture wins a **culture victory**. Dashboard → *Culture* shows the race.
+11. **Rival cities** — Valoria (merchants), Korvath (warlords) and Lumen (builders) grow on the horizon. Dashboard →
+    *Rivals*: gift money, buy power or water, sign export contracts, research pacts and open borders, impose embargoes,
+    declare war or make peace. Their envoys will send you offers and demands. Build **Defense Commands** (Public
+    services) so Korvath doesn't raid you.
+
+12. **Place buildings your way** — press **R** to turn a building before placing it. Click a placed building to
+    **Rotate** it (R) or **Move** it (M) anywhere else for a small fee.
+14. **Citizens & characters** — click anyone walking in the street to read their file: name, age, job, home, mood
+    and what they think of your city (built from the real simulation). Six named characters — the engineer, the
+    school principal, the doctor, the shopkeeper, the park ranger and the police captain — wear coloured caps. A **!**
+    above their head means they have a request: click them, accept it, and finish it for a cash reward and
+    happier citizens. Open requests are listed under Dashboard → Goals. *Follow* keeps the camera on someone.
+13. **Tutorial** — runs on your first city, or any time from the main menu (*Tutorial*).
+
+Citizens walk the sidewalks and cars drive the streets (both purely visual). If the game runs slowly, open
+Menu → Settings → **Graphics quality** and pick *Low* (no ambient occlusion, hard shadows, 75% render scale).
+
+## Controls
+| Action | Keys |
+|---|---|
+| Pan | WASD / arrows, middle-mouse drag, (optional) screen edge |
+| Rotate / tilt | Q / E, right-mouse drag |
+| Zoom | mouse wheel, + / - |
+| Rotate building (placing or selected) | R |
+| Move selected building | M |
+| Cancel / menu | right-click, Esc |
+| Roads / bulldoze | T / X |
+| Pause / speeds | Space / 1 2 3 |
+| Dashboard | Tab |
+
+## Credits
+3D models: Kenney City Kit (Suburban, Commercial, Industrial) and Car Kit — www.kenney.nl (CC0).
+Everything else (code, procedural buildings, sounds, music) made for this project.

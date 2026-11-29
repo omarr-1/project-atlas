@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-c.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-e.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"corner_shop"
+display_name = "Corner Shop"
+description = "A small neighbourhood store."
+category = 1
+footprint = Vector2i(1, 1)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 600
+maintenance = 6
+housing = 0
+jobs = 6
+produces = {}
+consumes = {
+"electricity": 1.5,
+"water": 0.5,
+"goods": 0.6
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"shop"
+color = Color(0.95, 0.45, 0.35, 1)
+floors = 1
+growable = true
+unlock_population = 0
+research = 0.0
+capacity = 0
+material_cost = 5
+build_days = 0
+culture = 0.0
+effects = {}
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1")])
+model_fill = 0.9
+model_height = 1.0

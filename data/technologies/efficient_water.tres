@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/research/tech_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"efficient_water"
+display_name = "Efficient Water Systems"
+description = "Low-loss pipes: the whole city uses 20% less water."
+cost = 2500
+points = 120.0
+requires = Array[StringName]([])
+effects = {"water_consumption": 0.8}
+color = Color(0.3, 0.7, 1.0, 1)

@@ -1,0 +1,7 @@
+# Godot cache (rebuilt automatically when the project is opened)
+.godot/
+# Local builds, logs and downloads
+*.zip
+atlas_log.txt
+tools/__pycache__/
+*.tmp

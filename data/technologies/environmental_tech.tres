@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/research/tech_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"environmental_tech"
+display_name = "Environmental Technology"
+description = "Filters and recycling: industrial pollution -35%, unlocks the Recycling Centre."
+cost = 6500
+points = 280.0
+requires = Array[StringName]([&"renewable_energy"])
+effects = {"pollution": 0.65}
+color = Color(0.35, 0.8, 0.55, 1)

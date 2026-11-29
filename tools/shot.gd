@@ -1,0 +1,188 @@
+extends Node
+## Dev tool: renders screenshots.
+##   godot --path . res://tools/shot.tscn -- <menu|city|play> <out.png> [days]
+## "play" runs a scripted city for N days (zones, power, water, services) and prints statistics.
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	var mode: String = args[0] if args.size() > 0 else "city"
+	var out: String = args[1] if args.size() > 1 else "/tmp/atlas.png"
+	var days := int(args[2]) if args.size() > 2 else 0
+	await get_tree().process_frame
+	if mode == "menu":
+		var m: Node = load("res://scenes/main/main_menu.tscn").instantiate()
+		get_tree().root.add_child(m)
+		await _wait(1.5)
+		await _save(out)
+		get_tree().quit()
+		return
+	var city: City = load("res://scenes/city/city.tscn").instantiate()
+	get_tree().root.add_child(city)
+	await get_tree().process_frame
+	city.clock.set_speed(0)
+	city.events.enabled = false
+	if mode == "play" or mode == "bot":
+		var t := Time.get_ticks_msec()
+		CityBot.new(city).run(days)
+		print("simulated %d days in %d ms" % [days, Time.get_ticks_msec() - t])
+		city.hud.refresh()
+		if mode == "bot":
+			for r in city.diplomacy.rivals:
+				print("%s pop %d culture %d mil %d rel %d war %s target %s" % [r.id, int(r.population), int(r.culture_total), int(r.military), int(r.relation), r.at_war, r.wonder_target])
+			print("claimed ", city.culture.claimed)
+			print("player culture %d rate %.1f tourism %.1f defense %.0f score %d" % [city.culture.culture_total, city.culture.culture_rate, city.culture.tourism_rate, city.diplomacy.player_defense(), city.diplomacy.player_score()])
+			get_tree().quit()
+			return
+	if mode == "people":
+		CityBot.new(city).run(days)
+		city.clock.set_speed(1)
+		Game.tutorial_done = false
+		if city.hud.dialogs.is_open():
+			city.hud.dialogs.close()
+		city.diplomacy._last_proposal_month = 999999
+		city.hud.start_tutorial()
+		for i in 4:
+			city.hud.tutorial._advance()
+		var cam = city.camera_rig
+		var tgt: Vector3 = city.buildings.grid.cell_to_world(Vector2i(45, 44))
+		cam.target = tgt
+		cam._target_goal = tgt
+		cam.distance = 34.0
+		cam._distance_goal = 34.0
+		var th: Building = null
+		for b: Building in city.buildings.buildings.values():
+			if b.def.id == &"town_hall":
+				th = b
+		city.construction.select_building(th)
+		for i in 40:
+			await get_tree().process_frame
+		await _wait(2.0)
+		await _save(out)
+		city.hud.tutorial.finish()
+		for id in city.npcs.state:
+			city.npcs.state[id].cooldown = 0
+		city.npcs.daily()
+		city.construction.select_building(null)
+		# Gather the named characters near the camera so they're in the shot.
+		var k := 0
+		for wp in city.pedestrians._people:
+			if wp.has("npc"):
+				city.pedestrians._respawn(wp)
+				wp.from = Vector2i(45, 41 + k)
+				wp.to = Vector2i(45, 42 + k)
+				wp.pos = city.buildings.grid.cell_to_world(wp.from)
+				k += 1
+		await _wait(1.0)
+		city.pedestrians._bubble_timer = 0.0
+		await _wait(0.3)
+		city.pedestrians._bubble_timer = 0.0
+		await _wait(0.5)
+		var nid := -1
+		for wp in city.pedestrians._people:
+			if wp.has("npc") and nid < 0:
+				nid = int(wp.id)
+		city.pedestrians.select(nid)
+		city.construction.person_selected.emit(nid)
+		await _wait(0.6)
+		await _save(out.replace(".png", "_npc.png"))
+		var cid := -1
+		for wp in city.pedestrians._people:
+			if wp.has("who"):
+				cid = int(wp.id)
+		city.pedestrians.select(cid)
+		city.construction.person_selected.emit(cid)
+		await _wait(0.6)
+		await _save(out.replace(".png", "_citizen.png"))
+		city.construction.start_move(th)
+		city.construction._update_hover(Vector2i(50, 40), true)
+		await _wait(0.5)
+		await _save(out.replace(".png", "_move.png"))
+		get_tree().quit()
+		return
+	if mode == "civ":
+		CityBot.new(city).run(days)
+		city.population.peak_population = 5000
+		city.economy.money = 200000
+		var pyr := Catalog.get_building(&"great_pyramid")
+		var placed := 0
+		for wid in [&"great_pyramid", &"colosseum"]:
+			var w := Catalog.get_building(wid)
+			for y in range(30, 66, 2):
+				if placed > 0 and wid == &"great_pyramid":
+					break
+				for x in range(30, 66, 2):
+					if city.construction.placement_problem(w, Vector2i(x, y), 0) == "":
+						var b := city.buildings.place(w, Vector2i(x, y), 0, false)
+						if wid == &"great_pyramid":
+							b.construction_left = 0
+							city.culture._complete(b)
+						else:
+							b.construction_left = 30
+						b._rebuild_model()
+						placed += 1
+						break
+				if placed > (0 if wid == &"great_pyramid" else 1):
+					break
+		city.diplomacy.toggle_deal(&"valoria", "export deal")
+		city.diplomacy.declare_war(&"korvath")
+		for i in 3:
+			city.diplomacy.monthly()
+		city.terrain.update_rival_skylines(city.diplomacy.rivals)
+		city._refresh_all()
+		city.hud.refresh()
+		await _wait(1.0)
+		var dl: Control = city.hud.dialogs
+		print("dialog open ", dl.is_open(), " win ", dl._window.size, " pos ", dl._window.position)
+		for c in dl._body.get_children():
+			print("  ", c.get_class(), " ", (c as Control).size, " ", c.get("text") if c is Label else "")
+		await _save(out.replace(".png", "_memo.png"))
+		dl.close()
+		await _wait(0.3)
+		await _save(out)
+		city.hud.dashboard.open_page("Culture")
+		await _wait(0.4)
+		await _save(out.replace(".png", "_culture.png"))
+		city.hud.dashboard.open_page("Rivals")
+		await _wait(0.4)
+		await _save(out.replace(".png", "_rivals.png"))
+		city.hud.dashboard.visible = false
+		city.hud.build_menu._toggle_tab("Wonders")
+		await _wait(0.4)
+		await _save(out.replace(".png", "_wonders.png"))
+		city.hud.build_menu._close_tray()
+		var cam := city.get_node_or_null("CameraRig")
+		if cam:
+			cam.set_process(false)
+			cam.set_physics_process(false)
+			var c3: Camera3D = cam.get_node("Camera3D")
+			var a := deg_to_rad(270.0)
+			c3.global_position = Vector3(48 * 4, 60, 48 * 4)
+			c3.look_at(c3.global_position + Vector3(sin(a), -0.08, -cos(a)) * 100.0)
+			c3.fov = 50
+		await _wait(1.0)
+		await _save(out.replace(".png", "_far.png"))
+		get_tree().quit()
+		return
+	await _wait(1.0)
+	await _save(out)
+	if mode == "play":
+		city.hud.dashboard.open_page("Population")
+		await _wait(0.3)
+		await _save(out.replace(".png", "_dash.png"))
+		city.hud.dashboard.visible = false
+		city.hud.build_menu._toggle_tab("Utilities")
+		city.construction.start_build(Catalog.get_building(&"coal_plant"))
+		city.construction._update_hover(Vector2i(40, 36), true)
+		await _wait(0.3)
+		await _save(out.replace(".png", "_menu.png"))
+	get_tree().quit()
+
+
+func _wait(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func _save(file: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(file)
+	print("saved ", file)

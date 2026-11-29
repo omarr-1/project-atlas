@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/research/tech_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"improved_power"
+display_name = "Improved Power Generation"
+description = "Better turbines: all power plants produce 25% more electricity."
+cost = 3000
+points = 120.0
+requires = Array[StringName]([])
+effects = {"electricity_production": 1.25}
+color = Color(1.0, 0.85, 0.3, 1)

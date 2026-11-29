@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fire_station"
+display_name = "Fire Station"
+description = "Protects buildings from fires and industrial accidents."
+category = 3
+footprint = Vector2i(2, 2)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 2400
+maintenance = 38
+housing = 0
+jobs = 18
+produces = {}
+consumes = {
+"electricity": 3.0,
+"water": 6.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &"fire"
+service_radius = 14
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"fire_station"
+color = Color(0.85, 0.22, 0.2, 1)
+floors = 1
+growable = false
+unlock_population = 120
+research = 0.0
+capacity = 0
+material_cost = 20
+build_days = 0
+culture = 0.0
+effects = {}

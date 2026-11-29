@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"clinic"
+display_name = "Health Clinic"
+description = "Keeps citizens healthy in its neighbourhood."
+category = 3
+footprint = Vector2i(2, 2)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 2800
+maintenance = 45
+housing = 0
+jobs = 20
+produces = {}
+consumes = {
+"electricity": 5.0,
+"water": 4.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &"health"
+service_radius = 12
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"clinic"
+color = Color(0.95, 0.95, 0.97, 1)
+floors = 1
+growable = false
+unlock_population = 60
+research = 0.0
+capacity = 0
+material_cost = 23
+build_days = 0
+culture = 0.0
+effects = {}

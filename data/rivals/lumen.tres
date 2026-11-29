@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RivalDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/diplomacy/rival_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lumen"
+city_name = "Lumen"
+leader = "Archon Seline"
+personality = &"builder"
+color = Color(0.55, 0.75, 1.0, 1)
+angle = 270.0
+start_population = 800
+military = 25
+description = "A city of scholars and architects, racing everyone for the great wonders."

@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"university"
+display_name = "University"
+description = "Higher education and the city's main source of research."
+category = 3
+footprint = Vector2i(3, 3)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 9000
+maintenance = 110
+housing = 0
+jobs = 60
+produces = {}
+consumes = {
+"electricity": 12.0,
+"water": 6.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &"education"
+service_radius = 20
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"university"
+color = Color(0.75, 0.5, 0.35, 1)
+floors = 1
+growable = false
+unlock_population = 600
+research = 6.0
+capacity = 0
+material_cost = 75
+build_days = 0
+culture = 3.0
+effects = {}

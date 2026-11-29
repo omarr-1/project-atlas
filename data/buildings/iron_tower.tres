@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"iron_tower"
+display_name = "Iron Tower"
+description = "A daring lattice of iron. Tourism +60%."
+category = 7
+footprint = Vector2i(2, 2)
+placement = 0
+unique = true
+needs_road = true
+build_cost = 34000
+maintenance = 50
+housing = 0
+jobs = 0
+produces = {}
+consumes = {}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &"advanced_construction"
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"iron_tower"
+color = Color(0.45, 0.4, 0.38, 1)
+floors = 1
+growable = false
+unlock_population = 1000
+research = 0.0
+capacity = 0
+material_cost = 283
+build_days = 110
+culture = 18.0
+effects = {
+"tourism": 1.6
+}

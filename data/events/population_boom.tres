@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EventDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"population_boom"
+title = "Population boom"
+text = "Word is out: your city is a great place to live! Families want to move in."
+trigger = &"boom"
+chance = 0.12
+min_day = 120
+cooldown_days = 300
+min_population = 100
+choices = Array[Dictionary]([{"label": "Welcome them", "detail": "Growth +60% for 60 days. Make sure there are homes and jobs!", "effects": {"growth": 1.6, "duration": 60.0}}, {"label": "Housing programme", "detail": "Pay 5,000: growth +60% and +5 satisfaction for 60 days.", "effects": {"money": -5000.0, "growth": 1.6, "satisfaction": 5.0, "duration": 60.0}}])

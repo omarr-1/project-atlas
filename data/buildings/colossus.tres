@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"colossus"
+display_name = "Colossus"
+description = "A bronze giant guarding the river trade. Exports sell for 30% more."
+category = 7
+footprint = Vector2i(2, 2)
+placement = 1
+unique = true
+needs_road = false
+build_cost = 14000
+maintenance = 25
+housing = 0
+jobs = 0
+produces = {}
+consumes = {}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"colossus"
+color = Color(0.75, 0.55, 0.3, 1)
+floors = 1
+growable = false
+unlock_population = 200
+research = 0.0
+capacity = 0
+material_cost = 117
+build_days = 65
+culture = 5.0
+effects = {
+"export_price": 1.3
+}

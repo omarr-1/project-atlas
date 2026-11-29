@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EventDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"unemployment"
+title = "Rising unemployment"
+text = "Too many citizens are out of work."
+trigger = &"unemployment"
+chance = 0.1
+min_day = 60
+cooldown_days = 200
+min_population = 100
+choices = Array[Dictionary]([{"label": "Business tax break", "detail": "Commercial & industrial income -20% for 90 days, but businesses hire: jobs +20%.", "effects": {"commercial_income": 0.8, "industrial_income": 0.8, "jobs": 1.2, "duration": 90.0}}, {"label": "Public works programme", "detail": "Pay 150 per day for 60 days: unemployment pain halved (+5 satisfaction).", "effects": {"daily_cost": 150.0, "satisfaction": 5.0, "duration": 60.0}}, {"label": "Do nothing", "detail": "Some people will move away.", "effects": {"growth": 0.6, "duration": 60.0}}])

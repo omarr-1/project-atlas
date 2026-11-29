@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"school"
+display_name = "School"
+description = "Educates the children of nearby homes and adds a little research."
+category = 3
+footprint = Vector2i(3, 2)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 3400
+maintenance = 50
+housing = 0
+jobs = 25
+produces = {}
+consumes = {
+"electricity": 5.0,
+"water": 4.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &"education"
+service_radius = 14
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"school"
+color = Color(0.95, 0.8, 0.45, 1)
+floors = 1
+growable = false
+unlock_population = 100
+research = 1.5
+capacity = 0
+material_cost = 28
+build_days = 0
+culture = 0.5
+effects = {}

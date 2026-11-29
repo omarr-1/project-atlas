@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"plaza"
+display_name = "City Plaza"
+description = "A paved square with a fountain. People love it."
+category = 4
+footprint = Vector2i(2, 2)
+placement = 0
+unique = false
+needs_road = false
+build_cost = 1200
+maintenance = 8
+housing = 0
+jobs = 0
+produces = {}
+consumes = {}
+storage = {}
+pollution = 0.0
+green = 3.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"plaza"
+color = Color(0.85, 0.82, 0.75, 1)
+floors = 1
+growable = false
+unlock_population = 50
+research = 0.0
+capacity = 0
+material_cost = 10
+build_days = 0
+culture = 1.0
+effects = {}

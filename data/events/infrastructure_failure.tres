@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EventDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"infrastructure_failure"
+title = "Water main burst"
+text = "An old water main burst under the city. Water production has dropped."
+trigger = &"random"
+chance = 0.06
+min_day = 150
+cooldown_days = 250
+min_population = 150
+choices = Array[Dictionary]([{"label": "Emergency repairs", "detail": "Pay 2,500. Water production -30% for 10 days.", "effects": {"money": -2500.0, "water_production": 0.7, "duration": 10.0}}, {"label": "Patch it slowly", "detail": "Free, but water production -30% for 60 days.", "effects": {"water_production": 0.7, "duration": 60.0}}])

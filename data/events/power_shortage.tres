@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EventDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"power_shortage"
+title = "Electricity shortage"
+text = "Demand is higher than the grid can supply. Homes and businesses are losing power."
+trigger = &"power_shortage"
+chance = 0.1
+min_day = 10
+cooldown_days = 120
+min_population = 0
+choices = Array[Dictionary]([{"label": "Import power from the region", "detail": "Buy 60 MW for 90 days. Costs 120 per day.", "effects": {"electricity_import": 60.0, "daily_cost": 120.0, "duration": 90.0}}, {"label": "Raise electricity prices", "detail": "Everyone uses 15% less power for 120 days, but people are unhappy (-6).", "effects": {"electricity_consumption": 0.85, "satisfaction": -6.0, "duration": 120.0}}, {"label": "Ration industry", "detail": "Industry uses 40% less power for 60 days, but produces 30% less.", "effects": {"industrial_power": 0.6, "industrial_output": 0.7, "duration": 60.0}}, {"label": "Fund renewables", "detail": "Pay 4,000 now: +40 research points and a free wind turbine if Renewable Energy is known.", "effects": {"money": -4000.0, "research": 40.0, "build": "wind_turbine"}}])

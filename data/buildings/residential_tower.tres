@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-skyscraper-a.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-skyscraper-c.glb" id="m1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-skyscraper-e.glb" id="m2"]
+
+[resource]
+script = ExtResource("1")
+id = &"residential_tower"
+display_name = "Residential Tower"
+description = "A high-rise with 14 floors of homes. Needs Advanced Construction."
+category = 0
+footprint = Vector2i(2, 2)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 7500
+maintenance = 70
+housing = 170
+jobs = 0
+produces = {}
+consumes = {
+"electricity": 26.0,
+"water": 24.0,
+"food": 17.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &"advanced_construction"
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"tower"
+color = Color(0.75, 0.82, 0.9, 1)
+floors = 14
+growable = false
+unlock_population = 0
+research = 0.0
+capacity = 0
+material_cost = 62
+build_days = 0
+culture = 0.0
+effects = {}
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1"), ExtResource("m2")])
+model_fill = 0.82
+model_height = 1.15

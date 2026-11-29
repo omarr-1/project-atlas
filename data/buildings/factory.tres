@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/industrial/building-a.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/buildings/industrial/building-b.glb" id="m1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/industrial/building-r.glb" id="m2"]
+[ext_resource type="PackedScene" path="res://assets/buildings/industrial/building-l.glb" id="m3"]
+
+[resource]
+script = ExtResource("1")
+id = &"factory"
+display_name = "Factory"
+description = "Heavy manufacturing: turns materials into valuable goods. Many jobs, but noisy and polluting."
+category = 2
+footprint = Vector2i(3, 2)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 5200
+maintenance = 48
+housing = 0
+jobs = 70
+produces = {
+"goods": 18.0
+}
+consumes = {
+"electricity": 25.0,
+"water": 12.0,
+"materials": 10.0
+}
+storage = {}
+pollution = 8.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"factory"
+color = Color(0.62, 0.62, 0.66, 1)
+floors = 1
+growable = false
+unlock_population = 250
+research = 0.0
+capacity = 0
+material_cost = 43
+build_days = 0
+culture = 0.0
+effects = {}
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1"), ExtResource("m2"), ExtResource("m3")])
+model_fill = 0.9
+model_height = 1.0

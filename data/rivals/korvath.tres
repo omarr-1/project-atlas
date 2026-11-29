@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RivalDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/diplomacy/rival_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"korvath"
+city_name = "Korvath"
+leader = "Marshal Brann"
+personality = &"warlord"
+color = Color(0.9, 0.35, 0.3, 1)
+angle = 160.0
+start_population = 700
+military = 70
+description = "A proud fortress city. Respects strength; demands tribute from the weak."

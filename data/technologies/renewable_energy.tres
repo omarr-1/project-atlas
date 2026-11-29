@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/research/tech_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"renewable_energy"
+display_name = "Renewable Energy"
+description = "Unlocks Wind Turbines and Solar Farms."
+cost = 5500
+points = 240.0
+requires = Array[StringName]([&"improved_power"])
+effects = {}
+color = Color(0.4, 0.9, 0.5, 1)
