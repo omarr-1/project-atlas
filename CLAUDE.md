@@ -63,6 +63,12 @@ Full design: `docs/ARCHITECTURE.md`. Player guide: `README.md`.
   activity() scales cars and walkers. Saved as time_of_day.
 - Packed arrays are values: never append to one inside a Dictionary/Array (`d.cells.append` edits a copy).
 
+- UI look (scripts/ui/ui_kit.gd = UIKit/K): friendly mobile-game style. Cream rounded panels (K.paper),
+  chunky buttons with a dark outline and a 3D "lip" (K.button(text, cb, tip, colour), K.color_button,
+  K.set_active = white highlight), white outlined lettering over the map (K.outlined). Fonts bundled in
+  assets/fonts: Boldonse (K.font_title: titles, buttons, pill numbers) and Outfit Bold (body). Top bar =
+  city badge + speed buttons (left) and resource pills with GameIcon icons (right); news feed top centre.
+
 ## Gotchas
 - Static/const can't hold class_name refs in const → use preload(...) (see `const K := preload(...)`).
 - Typed-inference warnings are errors in this setup: annotate `var x: T = dict[...]`.

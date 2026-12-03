@@ -56,4 +56,5 @@ Menu → Settings → **Graphics quality** and pick *Low* (no ambient occlusion,
 
 ## Credits
 3D models: Kenney City Kit (Suburban, Commercial, Industrial) and Car Kit — www.kenney.nl (CC0).
+Fonts: Boldonse and Outfit (SIL Open Font License, see assets/fonts/*-OFL.txt).
 Everything else (code, procedural buildings, sounds, music) made for this project.

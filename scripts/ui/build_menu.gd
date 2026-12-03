@@ -18,10 +18,19 @@ var _demand_bars: Dictionary = {}
 func setup(p_city: City) -> void:
 	city = p_city
 	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	offset_top = -66
+	offset_top = -72
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bar := K.panel()
+	var bar := PanelContainer.new()
+	var bsb := K.box(Color(0.1, 0.08, 0.07, 0.55), 16)
+	bsb.content_margin_left = 10
+	bsb.content_margin_right = 10
+	bsb.content_margin_top = 6
+	bsb.content_margin_bottom = 6
+	bar.add_theme_stylebox_override("panel", bsb)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bar.offset_left = 8
+	bar.offset_right = -8
+	bar.offset_bottom = -6
 	add_child(bar)
 	var h := K.hbox(6)
 	bar.add_child(h)
@@ -30,6 +39,7 @@ func setup(p_city: City) -> void:
 			["Avenue", ConstructionController.Tool.AVENUE, "Drag along a street to make it a four-lane avenue: 2.5× the traffic"],
 			["Bulldoze", ConstructionController.Tool.DEMOLISH, "Click or drag to demolish (X)"]]:
 		var tool: int = t[1]
+		var tool_color: Color = {ConstructionController.Tool.SELECT: K.BTN_BLUE, ConstructionController.Tool.DEMOLISH: K.BTN_RED}.get(t[1], K.BTN_GREY)
 		var b := K.button(t[0], func() -> void:
 			if tool == ConstructionController.Tool.AVENUE:
 				city.construction.start_avenue()
@@ -37,14 +47,16 @@ func setup(p_city: City) -> void:
 				city.construction.start_build(Catalog.get_building(&"road"))
 			else:
 				city.construction.select_tool(tool)
-			_close_tray(), t[2])
+			_close_tray(), t[2], tool_color)
 		_tool_buttons[tool] = b
 		h.add_child(b)
 	h.add_child(VSeparator.new())
 	for tab: String in TABS:
 		var tb := tab
 		var short := {"Public services": "Services", "Parks & green": "Parks", "Residential": "Homes", "Commercial": "Shops", "Industrial": "Industry"}
-		var b := K.button(String(short.get(tab, tab)), func() -> void: _toggle_tab(tb))
+		var tab_colors := {"Zones": K.BTN_PURPLE, "Residential": K.BTN_GREEN, "Commercial": K.BTN_BLUE, "Industrial": K.BTN_ORANGE,
+			"Public services": Color(0.4, 0.55, 0.95), "Parks & green": Color(0.3, 0.72, 0.38), "Utilities": Color(0.95, 0.75, 0.15), "Wonders": Color(0.85, 0.55, 0.15)}
+		var b := K.button(String(short.get(tab, tab)), func() -> void: _toggle_tab(tb), "", tab_colors.get(tab, K.BTN_BLUE))
 		_tab_buttons[tab] = b
 		h.add_child(b)
 	var spacer := Control.new()
@@ -71,7 +83,7 @@ func setup(p_city: City) -> void:
 func _demand_widget() -> Control:
 	var h := K.hbox(6)
 	h.tooltip_text = "Demand for Residential, Commercial and Industrial zones.\nZone land where demand is high and developers will build."
-	h.add_child(K.caption("Demand", 11))
+	h.add_child(K.outlined(K.caption("Demand", 11), 4))
 	for k: Array in [["R", "residential", Color(0.35, 0.9, 0.4)], ["C", "commercial", Color(0.3, 0.6, 1.0)], ["I", "industrial", Color(1.0, 0.75, 0.25)]]:
 		var v := K.vbox(2)
 		var pb := ProgressBar.new()
@@ -87,7 +99,7 @@ func _demand_widget() -> Control:
 		pb.add_theme_stylebox_override("fill", fill)
 		pb.mouse_filter = Control.MOUSE_FILTER_PASS
 		v.add_child(pb)
-		var l := K.label(k[0], 11, k[2])
+		var l := K.outlined(K.title(k[0], 11), 4, k[2])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 		_demand_bars[k[1]] = pb
@@ -104,7 +116,7 @@ func _refresh_tools() -> void:
 	var c := city.construction
 	for t: int in _tool_buttons:
 		var active := c.tool == t
-		(_tool_buttons[t] as Button).add_theme_stylebox_override("normal", K.box(Color(0.55, 0.88, 1.0, 0.28) if active else Color(0, 0, 0, 0), 0, K.LINE if active else K.LINE_DIM))
+		K.set_active(_tool_buttons[t] as Button, active)
 
 
 func _toggle_tab(tab: String) -> void:
@@ -113,7 +125,7 @@ func _toggle_tab(tab: String) -> void:
 		return
 	_current_tab = tab
 	for k: String in _tab_buttons:
-		(_tab_buttons[k] as Button).add_theme_stylebox_override("normal", K.box(Color(0.55, 0.88, 1.0, 0.28) if k == tab else Color(0, 0, 0, 0), 0, K.LINE if k == tab else K.LINE_DIM))
+		K.set_active(_tab_buttons[k] as Button, k == tab)
 	K.clear(_cards)
 	if tab == "Zones":
 		for z: int in ZoningManager.ZONES:

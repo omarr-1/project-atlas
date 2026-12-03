@@ -14,8 +14,8 @@ func _ready() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var g := Gradient.new()
-	g.set_color(0, Color(0.05, 0.15, 0.29, 0.93))
-	g.set_color(1, Color(0.05, 0.15, 0.29, 0.0))
+	g.set_color(0, Color(0.05, 0.08, 0.15, 0.6))
+	g.set_color(1, Color(0.05, 0.08, 0.15, 0.0))
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.fill_from = Vector2(0, 0)
@@ -27,27 +27,30 @@ func _ready() -> void:
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tr)
 	var box := K.vbox(14)
-	box.position = Vector2(90, 150)
+	box.position = Vector2(90, 90)
 	add_child(box)
-	box.add_child(K.caption("Drawing no. 001 · city planning department", 13))
-	box.add_child(K.title("Project Atlas", 72, K.LINE))
-	box.add_child(K.label("Build a city. Manage a civilization. Shape its future.", 21, K.ACCENT))
+	var logo := K.outlined(K.title("Project", 54), 14, Color(1.0, 0.85, 0.25))
+	box.add_child(logo)
+	var logo2 := K.outlined(K.title("ATLAS", 92), 18, Color(1.0, 0.85, 0.25))
+	logo2.add_theme_constant_override("line_spacing", -20)
+	box.add_child(logo2)
+	box.add_child(K.outlined(K.label("Build a city. Rule a civilization. Beat your rivals!", 22), 7))
 	var sp := Control.new()
 	sp.custom_minimum_size.y = 30
 	box.add_child(sp)
 	_panel = K.vbox(10)
 	box.add_child(_panel)
 	_show_main()
-	var ver := K.caption("Rev. 2.0 · Godot 4 · scale 1:500", 11)
+	var ver := K.outlined(K.caption("Version 3 · made with Godot 4", 11), 4)
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	ver.position = Vector2(20, -34)
 	add_child(ver)
 
 
-func _button(text: String, cb: Callable, enabled: bool = true) -> Button:
-	var b := K.button(text, cb)
-	b.custom_minimum_size = Vector2(340, 50)
-	b.add_theme_font_size_override("font_size", 19)
+func _button(text: String, cb: Callable, enabled: bool = true, c: Color = K.BTN_BLUE) -> Button:
+	var b := K.button(text, cb, "", c)
+	b.custom_minimum_size = Vector2(360, 58)
+	b.add_theme_font_size_override("font_size", 18)
 	b.disabled = not enabled
 	_panel.add_child(b)
 	return b
@@ -57,23 +60,23 @@ func _show_main() -> void:
 	K.clear(_panel)
 	var saves := SaveManager.list_saves()
 	if not saves.is_empty():
-		_button("Continue: %s" % saves[0].name, func() -> void: _load(saves[0].path))
-	_button("New city", _show_new)
+		_button("Continue: %s" % saves[0].name, func() -> void: _load(saves[0].path), true, K.BTN_GREEN)
+	_button("New city", _show_new, true, K.BTN_GREEN if saves.is_empty() else K.BTN_BLUE)
 	_button("Load city", _show_load, not saves.is_empty())
 	_button("Tutorial", func() -> void: Game.start_new_city("Tutorial Town", true))
 	_button("How to play", _show_help)
-	_button("Quit", func() -> void: get_tree().quit())
+	_button("Quit", func() -> void: get_tree().quit(), true, K.BTN_RED)
 
 
 func _show_new() -> void:
 	K.clear(_panel)
-	_panel.add_child(K.label("Name your city", 18))
+	_panel.add_child(K.outlined(K.title("Name your city", 18), 6))
 	_name_edit = LineEdit.new()
 	_name_edit.text = "New Atlas"
 	_name_edit.custom_minimum_size = Vector2(340, 44)
 	_name_edit.max_length = 28
 	_panel.add_child(_name_edit)
-	_button("Found the city", func() -> void: Game.start_new_city(_name_edit.text, not Game.tutorial_done))
+	_button("Found the city", func() -> void: Game.start_new_city(_name_edit.text, not Game.tutorial_done), true, K.BTN_GREEN)
 	_button("Back", _show_main)
 
 
@@ -90,7 +93,7 @@ func _load(path: String) -> void:
 	var err := Game.load_city(path)
 	if err != "":
 		K.clear(_panel)
-		_panel.add_child(K.label("Could not load: " + err, 16, K.BAD))
+		_panel.add_child(K.outlined(K.label("Could not load: " + err, 16), 5, Color(1, 0.6, 0.55)))
 		_button("Back", _show_main)
 
 
@@ -107,5 +110,7 @@ func _show_help() -> void:
 [b]Camera:[/b] WASD pan · Q/E rotate · mouse wheel zoom · right-drag rotate · middle-drag pan
 [b]Build:[/b] R rotate · right-click/Esc cancel · T roads · X bulldoze · Space pause · 1/2/3 speed""", 16)
 	r.custom_minimum_size = Vector2(620, 0)
-	_panel.add_child(r)
+	var card := K.panel()
+	card.add_child(r)
+	_panel.add_child(card)
 	_button("Back", _show_main)

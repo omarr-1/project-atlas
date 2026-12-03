@@ -1,23 +1,33 @@
 class_name UIKit
 extends RefCounted
-## Blueprint / architect look for every Project Atlas screen:
-## navy drafting paper with a fine grid, thin white technical lines with corner marks,
-## a condensed technical typeface, monospace numbers and red "correction" marks for problems.
+## Friendly mobile-game look for every Project Atlas screen (think Clash of Clans):
+## cream rounded panels with thick dark outlines, chunky colourful buttons with a 3D lip,
+## a round cartoon display font (Boldonse) with white-on-outline lettering, and Outfit for body text.
 
-const PAPER := Color(0.075, 0.2, 0.36)
-const PAPER_DARK := Color(0.05, 0.14, 0.27)
-const GRID := Color(0.4, 0.62, 0.85, 0.13)
-const LINE := Color(0.9, 0.95, 1.0)
-const LINE_DIM := Color(0.7, 0.82, 0.95, 0.5)
-const BG := Color(0.075, 0.2, 0.36, 0.96)
-const BG_LIGHT := Color(0.1, 0.26, 0.44, 0.96)
-const BORDER := Color(0.75, 0.86, 1.0, 0.55)
-const ACCENT := Color(0.55, 0.88, 1.0)
-const TEXT := Color(0.93, 0.96, 1.0)
-const MUTED := Color(0.62, 0.74, 0.88)
-const GOOD := Color(0.6, 1.0, 0.75)
-const BAD := Color(1.0, 0.48, 0.42)      # red pencil
-const WARN := Color(1.0, 0.85, 0.42)     # yellow highlighter
+const PAPER := Color(0.99, 0.96, 0.88)        # cream panel
+const PAPER_DARK := Color(0.93, 0.87, 0.74)   # inner wells, inactive tabs
+const GRID := Color(0, 0, 0, 0)
+const LINE := Color(0.17, 0.12, 0.09)         # thick dark outline
+const LINE_DIM := Color(0.17, 0.12, 0.09, 0.3)
+const BG := Color(0.99, 0.96, 0.88)
+const BG_LIGHT := Color(1.0, 0.99, 0.95)
+const BORDER := Color(0.17, 0.12, 0.09)
+const ACCENT := Color(0.13, 0.5, 0.88)        # friendly blue
+const TEXT := Color(0.24, 0.17, 0.12)         # dark brown ink
+const MUTED := Color(0.5, 0.42, 0.34)
+const GOOD := Color(0.24, 0.62, 0.16)
+const BAD := Color(0.85, 0.2, 0.15)
+const WARN := Color(0.93, 0.55, 0.05)
+
+## Button colours.
+const BTN_BLUE := Color(0.33, 0.67, 0.96)
+const BTN_GREEN := Color(0.49, 0.8, 0.22)
+const BTN_YELLOW := Color(1.0, 0.78, 0.2)
+const BTN_RED := Color(0.94, 0.33, 0.26)
+const BTN_ORANGE := Color(1.0, 0.6, 0.2)
+const BTN_PURPLE := Color(0.66, 0.45, 0.9)
+const BTN_GREY := Color(0.78, 0.76, 0.72)
+const OUTLINE := Color(0.1, 0.07, 0.05)
 
 static var _theme: Theme
 static var _paper: Dictionary = {}
@@ -25,88 +35,102 @@ static var _fonts: Dictionary = {}
 
 
 # ---------------------------------------------------------------- fonts
-## Condensed technical face (Bahnschrift on Windows), falls back to whatever the system has.
+## Body text: Outfit (bundled, OFL).
 static func font_ui() -> Font:
-	return _font("ui", ["Bahnschrift", "DIN Alternate", "Roboto Condensed", "Arial Narrow", "DejaVu Sans Condensed", "Liberation Sans Narrow"], 0, 400)
+	return _font("ui", "res://assets/fonts/Outfit-Bold.ttf", 0)
 
 
+## Chunky cartoon display face for titles, buttons and numbers: Boldonse (bundled, OFL).
 static func font_title() -> Font:
-	return _font("title", ["Bahnschrift SemiBold Condensed", "Bahnschrift", "DIN Condensed", "Roboto Condensed", "DejaVu Sans Condensed"], 2, 600)
+	return _font("title", "res://assets/fonts/Boldonse-Regular.ttf", 1)
 
 
-## Monospace numbers, like an engineer's table.
+## Numbers use the display face too: big, round and friendly.
 static func font_mono() -> Font:
-	return _font("mono", ["Consolas", "Cascadia Mono", "Menlo", "DejaVu Sans Mono", "Liberation Mono", "Courier New"], 0, 400)
+	return _font("mono", "res://assets/fonts/Outfit-Bold.ttf", 0)
 
 
-static func _font(key: String, names: Array, spacing: int, weight: int) -> Font:
+static func _font(key: String, path: String, spacing: int) -> Font:
 	if _fonts.has(key):
 		return _fonts[key]
-	var sf := SystemFont.new()
-	sf.font_names = PackedStringArray(names)
-	sf.font_weight = weight
-	sf.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	var base: Font = load(path)
 	var fv := FontVariation.new()
-	fv.base_font = sf
+	fv.base_font = base
 	fv.spacing_glyph = spacing
 	_fonts[key] = fv
 	return fv
 
 
 # ---------------------------------------------------------------- styleboxes
-## Drafting paper: navy, fine grid, white frame with heavier corner marks. 9-sliced, grid tiles.
-static func paper(tint: Color = PAPER, frame: bool = true) -> StyleBoxTexture:
-	var key := "%s|%s" % [tint.to_html(), frame]
+## A rounded cream panel with a thick dark outline and a soft drop shadow.
+static func paper(tint: Color = PAPER, _frame: bool = true) -> StyleBoxFlat:
+	var key := tint.to_html()
 	if _paper.has(key):
 		return _paper[key]
-	var n := 96
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	img.fill(tint)
-	for i in n:
-		for j in n:
-			if (i - 12) % 12 == 0 or (j - 12) % 12 == 0:
-				img.set_pixel(i, j, tint.blend(GRID))
-	if frame:
-		var line := LINE_DIM
-		for i in range(3, n - 3):
-			img.set_pixel(i, 3, line)
-			img.set_pixel(i, n - 4, line)
-			img.set_pixel(3, i, line)
-			img.set_pixel(n - 4, i, line)
-		# corner marks
-		for k in range(0, 11):
-			for t in range(2, 4):
-				for c: Vector2i in [Vector2i(2 + k, t), Vector2i(t, 2 + k), Vector2i(n - 3 - k, t), Vector2i(n - 1 - t, 2 + k),
-						Vector2i(2 + k, n - 1 - t), Vector2i(t, n - 3 - k), Vector2i(n - 3 - k, n - 1 - t), Vector2i(n - 1 - t, n - 3 - k)]:
-					img.set_pixelv(c, LINE)
-	var sb := StyleBoxTexture.new()
-	sb.texture = ImageTexture.create_from_image(img)
-	sb.texture_margin_left = 12
-	sb.texture_margin_right = 12
-	sb.texture_margin_top = 12
-	sb.texture_margin_bottom = 12
-	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
-	sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = tint
+	sb.set_corner_radius_all(16)
+	sb.border_color = LINE
+	sb.set_border_width_all(3)
+	sb.shadow_color = Color(0, 0, 0, 0.3)
+	sb.shadow_size = 2
+	sb.shadow_offset = Vector2(0, 4)
 	sb.content_margin_left = 16
 	sb.content_margin_right = 16
 	sb.content_margin_top = 12
 	sb.content_margin_bottom = 12
+	sb.anti_aliasing = true
 	_paper[key] = sb
 	return sb
 
 
-## Square box with a thin technical line (radius is ignored: blueprints have sharp corners).
-static func box(c: Color, _radius: int = 0, border: Color = Color.TRANSPARENT) -> StyleBoxFlat:
+## Rounded box; with a border colour it gets a thick outline.
+static func box(c: Color, radius: int = 10, border: Color = Color.TRANSPARENT) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = c
+	sb.set_corner_radius_all(maxi(radius, 8))
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12
 	sb.content_margin_top = 8
 	sb.content_margin_bottom = 8
 	if border.a > 0.0:
 		sb.border_color = border
-		sb.set_border_width_all(1)
+		sb.set_border_width_all(3)
 	return sb
+
+
+## Chunky game button face: rounded, dark outline, a darker "lip" at the bottom for depth.
+static func button_box(c: Color, pressed: bool = false) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = c
+	sb.set_corner_radius_all(12)
+	sb.border_color = OUTLINE
+	sb.set_border_width_all(3)
+	sb.border_width_bottom = 3 if pressed else 7
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 9 if pressed else 7
+	sb.content_margin_bottom = 5 if pressed else 7
+	sb.anti_aliasing = true
+	return sb
+
+
+## Paints a button in one colour (normal / hover / pressed / disabled).
+static func color_button(b: Button, c: Color) -> Button:
+	b.add_theme_stylebox_override("normal", button_box(c))
+	b.add_theme_stylebox_override("hover", button_box(c.lightened(0.15)))
+	b.add_theme_stylebox_override("pressed", button_box(c.darkened(0.1), true))
+	b.add_theme_stylebox_override("disabled", button_box(Color(0.72, 0.7, 0.66)))
+	b.set_meta("base_color", c)
+	return b
+
+
+## Highlights the selected tab / tool / speed button (it turns bright white).
+static func set_active(b: Button, on: bool) -> void:
+	var base: Color = b.get_meta("base_color", BTN_BLUE)
+	var c := Color(0.99, 0.97, 0.9) if on else base
+	b.add_theme_stylebox_override("normal", button_box(c))
+	b.add_theme_stylebox_override("hover", button_box(c.lightened(0.15)))
 
 
 static func theme() -> Theme:
@@ -117,63 +141,63 @@ static func theme() -> Theme:
 	t.default_font_size = 17
 	t.set_stylebox("panel", "PanelContainer", paper())
 	t.set_stylebox("panel", "Panel", paper())
-	var styles := {
-		"normal": [Color(1, 1, 1, 0.0), LINE_DIM],
-		"hover": [Color(0.55, 0.88, 1.0, 0.14), LINE],
-		"pressed": [Color(0.55, 0.88, 1.0, 0.3), LINE],
-		"disabled": [Color(0, 0, 0, 0.0), Color(0.6, 0.7, 0.85, 0.22)],
-		"focus": [Color(0, 0, 0, 0), Color(0, 0, 0, 0)],
-	}
-	for state: String in styles:
-		var sb := box(styles[state][0], 0, styles[state][1])
-		sb.content_margin_left = 14
-		sb.content_margin_right = 14
-		sb.content_margin_top = 6
-		sb.content_margin_bottom = 6
-		if state == "focus":
-			sb.draw_center = false
-		t.set_stylebox(state, "Button", sb)
-	t.set_color("font_color", "Button", TEXT)
-	t.set_color("font_hover_color", "Button", Color.WHITE)
-	t.set_color("font_pressed_color", "Button", Color.WHITE)
-	t.set_color("font_disabled_color", "Button", Color(0.6, 0.7, 0.85, 0.45))
+	t.set_stylebox("normal", "Button", button_box(BTN_BLUE))
+	t.set_stylebox("hover", "Button", button_box(BTN_BLUE.lightened(0.15)))
+	t.set_stylebox("pressed", "Button", button_box(BTN_BLUE.darkened(0.1), true))
+	t.set_stylebox("disabled", "Button", button_box(Color(0.72, 0.7, 0.66)))
+	var focus := StyleBoxEmpty.new()
+	t.set_stylebox("focus", "Button", focus)
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		t.set_color(k, "Button", Color.WHITE)
+	t.set_color("font_disabled_color", "Button", Color(1, 1, 1, 0.7))
+	t.set_color("font_outline_color", "Button", OUTLINE)
+	t.set_constant("outline_size", "Button", 6)
 	t.set_color("font_color", "Label", TEXT)
+	t.set_color("font_outline_color", "Label", OUTLINE)
 	t.set_color("font_color", "CheckBox", TEXT)
-	t.set_stylebox("panel", "TooltipPanel", box(PAPER_DARK, 0, LINE))
+	t.set_stylebox("panel", "TooltipPanel", box(PAPER, 10, LINE))
 	t.set_color("font_color", "TooltipLabel", TEXT)
 	t.set_font_size("font_size", "TooltipLabel", 15)
-	t.set_stylebox("slider", "HSlider", box(Color(1, 1, 1, 0.15), 0))
-	t.set_stylebox("grabber_area", "HSlider", box(ACCENT, 0))
-	t.set_stylebox("grabber_area_highlight", "HSlider", box(LINE, 0))
-	t.set_icon("grabber", "HSlider", _tick(LINE, 12, 18))
-	t.set_icon("grabber_highlight", "HSlider", _tick(ACCENT, 12, 18))
-	t.set_stylebox("background", "ProgressBar", box(Color(0, 0, 0, 0.0), 0, LINE_DIM))
-	t.set_stylebox("fill", "ProgressBar", box(ACCENT, 0))
-	t.set_stylebox("normal", "LineEdit", box(PAPER_DARK, 0, LINE))
-	t.set_stylebox("focus", "LineEdit", box(PAPER_DARK, 0, ACCENT))
-	t.set_font("font", "LineEdit", font_mono())
+	t.set_stylebox("slider", "HSlider", box(PAPER_DARK, 8, LINE))
+	t.set_stylebox("grabber_area", "HSlider", box(BTN_GREEN, 8))
+	t.set_stylebox("grabber_area_highlight", "HSlider", box(BTN_GREEN.lightened(0.2), 8))
+	t.set_icon("grabber", "HSlider", _knob(BTN_YELLOW))
+	t.set_icon("grabber_highlight", "HSlider", _knob(BTN_YELLOW.lightened(0.2)))
+	var pb_bg := box(Color(0.17, 0.12, 0.09, 0.85), 8)
+	pb_bg.content_margin_top = 0
+	pb_bg.content_margin_bottom = 0
+	t.set_stylebox("background", "ProgressBar", pb_bg)
+	t.set_stylebox("fill", "ProgressBar", box(BTN_GREEN, 8))
+	t.set_stylebox("normal", "LineEdit", box(Color.WHITE, 10, LINE))
+	t.set_stylebox("focus", "LineEdit", box(Color.WHITE, 10, ACCENT))
+	t.set_color("font_color", "LineEdit", TEXT)
+	t.set_font("font", "LineEdit", font_ui())
 	var vs := StyleBoxLine.new()
-	vs.color = LINE_DIM
+	vs.color = Color(0, 0, 0, 0)
 	vs.vertical = true
+	vs.thickness = 6
 	t.set_stylebox("separator", "VSeparator", vs)
 	var hs := StyleBoxLine.new()
 	hs.color = LINE_DIM
+	hs.thickness = 2
 	t.set_stylebox("separator", "HSeparator", hs)
-	t.set_stylebox("scroll", "VScrollBar", box(Color(1, 1, 1, 0.05), 0))
-	t.set_stylebox("grabber", "VScrollBar", box(LINE_DIM, 0))
-	t.set_stylebox("grabber_highlight", "VScrollBar", box(LINE, 0))
+	t.set_stylebox("scroll", "VScrollBar", box(PAPER_DARK, 8))
+	t.set_stylebox("grabber", "VScrollBar", box(MUTED, 8))
+	t.set_stylebox("grabber_highlight", "VScrollBar", box(TEXT, 8))
 	_theme = t
 	return t
 
 
-static func _tick(c: Color, w: int, h: int) -> ImageTexture:
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+static func _knob(c: Color) -> ImageTexture:
+	var n := 22
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	for y in h:
-		for x in range(w / 2 - 2, w / 2 + 2):
-			img.set_pixel(x, y, c)
-	for x in w:
-		img.set_pixel(x, h / 2, c)
+	var ctr := Vector2(n, n) * 0.5 - Vector2(0.5, 0.5)
+	for y in n:
+		for x in n:
+			var d := Vector2(x, y).distance_to(ctr)
+			if d <= n * 0.5 - 0.5:
+				img.set_pixel(x, y, OUTLINE if d > n * 0.5 - 3.0 else c)
 	return ImageTexture.create_from_image(img)
 
 
@@ -188,20 +212,28 @@ static func label(text: String, size: int = 16, color: Color = TEXT, wrap: bool 
 	return l
 
 
-## Spaced capital letters, like drawing annotations.
+## White lettering with a thick dark outline, for text over the map or coloured badges.
+static func outlined(l: Label, outline: int = 6, color: Color = Color.WHITE) -> Label:
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", OUTLINE)
+	l.add_theme_constant_override("outline_size", outline)
+	return l
+
+
+## Small capitals for section names.
 static func caption(text: String, size: int = 12, color: Color = MUTED) -> Label:
-	var l := label(text.to_upper(), size, color)
+	var l := label(text.to_upper(), size + 1, color)
+	return l
+
+
+## Big friendly heading in the cartoon face.
+static func title(text: String, size: int = 24, color: Color = TEXT) -> Label:
+	var l := label(text, size, color)
 	l.add_theme_font_override("font", font_title())
 	return l
 
 
-static func title(text: String, size: int = 24, color: Color = LINE) -> Label:
-	var l := label(text.to_upper(), size, color)
-	l.add_theme_font_override("font", font_title())
-	return l
-
-
-## Monospace value (numbers, money, dates).
+## Number / value text.
 static func mono(text: String, size: int = 16, color: Color = TEXT) -> Label:
 	var l := label(text, size, color)
 	l.add_theme_font_override("font", font_mono())
@@ -218,21 +250,27 @@ static func rich(text: String, size: int = 16) -> RichTextLabel:
 	r.add_theme_font_override("bold_font", font_title())
 	r.add_theme_font_override("mono_font", font_mono())
 	r.add_theme_font_size_override("normal_font_size", size)
-	r.add_theme_font_size_override("bold_font_size", size)
-	r.add_theme_font_size_override("mono_font_size", size - 1)
+	r.add_theme_font_size_override("bold_font_size", size - 2)
+	r.add_theme_font_size_override("mono_font_size", size)
 	r.add_theme_color_override("default_color", TEXT)
 	return r
 
 
-static func button(text: String, cb: Callable, tooltip: String = "") -> Button:
+## Chunky game button (blue unless coloured with color_button()).
+static func button(text: String, cb: Callable, tooltip: String = "", c: Color = BTN_BLUE) -> Button:
 	var b := Button.new()
-	b.text = text.to_upper()
+	b.text = text
 	b.tooltip_text = tooltip
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_override("font", font_title())
-	b.add_theme_font_size_override("font_size", 15)
+	b.add_theme_font_size_override("font_size", 13)
+	color_button(b, c)
 	b.pressed.connect(func() -> void:
 		Sound.play("click")
+		var tw := b.create_tween()
+		b.pivot_offset = b.size * 0.5
+		tw.tween_property(b, "scale", Vector2(0.94, 0.94), 0.05)
+		tw.tween_property(b, "scale", Vector2.ONE, 0.09)
 		cb.call())
 	return b
 
@@ -249,62 +287,64 @@ static func vbox(sep: int = 6) -> VBoxContainer:
 	return v
 
 
-static func panel(_bg: Color = BG, frame: bool = true) -> PanelContainer:
+static func panel(bg: Color = BG, _frame: bool = true) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", paper(PAPER, frame))
+	p.add_theme_stylebox_override("panel", paper(bg if bg != BG_LIGHT else BG_LIGHT))
 	return p
 
 
-## "NAME ............ value" row with a dotted leader, like a drawing schedule.
+## "Name            value" row.
 static func stat_row(name: String, value: String, value_color: Color = TEXT) -> HBoxContainer:
 	var h := hbox(6)
 	var n := label(name, 15, MUTED)
 	h.add_child(n)
-	var dots := Label.new()
-	dots.text = " . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."
-	dots.clip_text = true
-	dots.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dots.add_theme_color_override("font_color", Color(0.7, 0.82, 0.95, 0.28))
-	dots.add_theme_font_size_override("font_size", 13)
-	h.add_child(dots)
-	h.add_child(mono(value, 15, value_color))
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(gap)
+	h.add_child(mono(value, 16, value_color))
 	return h
 
 
+## Rounded progress bar in a dark well (like a health bar).
 static func bar(value: float, max_value: float, color: Color, width: float = 160.0) -> ProgressBar:
 	var p := ProgressBar.new()
 	p.max_value = max_value
 	p.value = value
 	p.show_percentage = false
-	p.custom_minimum_size = Vector2(width, 12)
-	var fill := box(Color(color, 0.85), 0)
+	p.custom_minimum_size = Vector2(width, 16)
+	var fill := box(color, 8)
 	fill.content_margin_top = 0
 	fill.content_margin_bottom = 0
+	fill.border_color = OUTLINE
+	fill.set_border_width_all(2)
 	p.add_theme_stylebox_override("fill", fill)
 	return p
 
 
-static func swatch(c: Color, size: Vector2 = Vector2(10, 10)) -> ColorRect:
-	var r := ColorRect.new()
-	r.color = c
+static func swatch(c: Color, size: Vector2 = Vector2(10, 10)) -> Panel:
+	var r := Panel.new()
+	var sb := box(c, 6, OUTLINE)
+	sb.set_border_width_all(2)
+	r.add_theme_stylebox_override("panel", sb)
 	r.custom_minimum_size = size
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
 
 
-## Rubber-stamp label (rotated, framed), e.g. "APPROVED" or "URGENT".
-static func stamp(text: String, color: Color = BAD, angle_deg: float = -8.0) -> PanelContainer:
+## Coloured badge with outlined white lettering, e.g. "NEW!" or "URGENT".
+static func stamp(text: String, color: Color = BAD, angle_deg: float = -4.0) -> PanelContainer:
 	var p := PanelContainer.new()
-	var sb := box(Color(0, 0, 0, 0), 0, color)
-	sb.set_border_width_all(2)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 2
-	sb.content_margin_bottom = 2
+	var sb := box(color, 10, OUTLINE)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
 	p.add_theme_stylebox_override("panel", sb)
-	var l := title(text, 18, color)
+	var l := outlined(title(text, 15), 5)
 	p.add_child(l)
-	p.rotation_degrees = angle_deg
+	p.rotation_degrees = clampf(angle_deg, -4.0, 4.0)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
 

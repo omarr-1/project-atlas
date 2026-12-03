@@ -102,13 +102,19 @@ func satisfaction_effect() -> float:
 func sample_route(rng: RandomNumberGenerator) -> PackedVector2Array:
 	if _contrib.is_empty():
 		return PackedVector2Array()
+	# Pick an origin weighted by how many people leave from it.
 	var keys := _contrib.keys()
-	for tries in 6:
+	var fallback := PackedVector2Array()
+	for tries in 8:
 		var e: Dictionary = _contrib[keys[rng.randi() % keys.size()]]
 		var routes: Array = e.routes
-		if not routes.is_empty() and rng.randf() < clampf(float(e.workers) / 40.0, 0.25, 1.0):
-			return routes[rng.randi() % routes.size()]
-	return PackedVector2Array()
+		if routes.is_empty():
+			continue
+		var r: PackedVector2Array = routes[rng.randi() % routes.size()]
+		if rng.randf() < clampf(float(e.workers) / 40.0, 0.25, 1.0):
+			return r
+		fallback = r
+	return fallback
 
 
 # ---------------------------------------------------------------- daily update

@@ -44,16 +44,21 @@ func _show(title: String, color: Color = K.ACCENT) -> void:
 	city.clock.set_speed(0)
 	_open = true
 	K.clear(_body)
+	# Coloured title banner across the top of the window.
+	var band := PanelContainer.new()
+	var bsb := K.button_box(color.lerp(Color.WHITE, 0.1) if color != K.TEXT else K.BTN_BLUE)
+	bsb.content_margin_top = 10
+	bsb.content_margin_bottom = 10
+	band.add_theme_stylebox_override("panel", bsb)
 	var head := K.hbox(12)
 	var col := K.vbox(0)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_child(K.caption("Memorandum · %s · %s" % [city.city_name, city.clock.date_text()], 11))
-	col.add_child(K.title(title, 26, color))
+	col.add_child(K.outlined(K.title(title, 22), 7))
+	col.add_child(K.outlined(K.label("%s  ·  %s" % [city.city_name, city.clock.date_text()], 13), 4))
 	head.add_child(col)
+	band.add_child(head)
 	_stamp_slot = head
-	_body.add_child(head)
-	var line := HSeparator.new()
-	_body.add_child(line)
+	_body.add_child(band)
 	_dim.visible = true
 	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_window.visible = true
@@ -99,9 +104,9 @@ func show_event(e: EventDef) -> void:
 		v.offset_left = 12
 		v.offset_top = 6
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var l1 := K.label(String(c.get("label", "")), 16, K.TEXT)
+		var l1 := K.outlined(K.label(String(c.get("label", "")), 17), 5)
 		l1.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var l2 := K.label(String(c.get("detail", "")), 13, K.MUTED, true)
+		var l2 := K.outlined(K.label(String(c.get("detail", "")), 13, Color.WHITE, true), 4)
 		l2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		l2.custom_minimum_size.x = 510
 		v.add_child(l1)
@@ -142,8 +147,8 @@ func show_proposal(title: String, text: String, options: Array) -> void:
 		v.offset_left = 12
 		v.offset_top = 6
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var l1 := K.label(String(o.label), 16, K.TEXT)
-		var l2 := K.label(String(o.detail), 13, K.MUTED, true)
+		var l1 := K.outlined(K.label(String(o.label), 17), 5)
+		var l2 := K.outlined(K.label(String(o.detail), 13, Color.WHITE, true), 4)
 		l2.custom_minimum_size.x = 510
 		for l in [l1, l2]:
 			(l as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -235,7 +240,7 @@ func show_settings() -> void:
 			Game.apply_graphics(city.get_node("WorldEnvironment").environment, city.get_node("Sun"), city.get_viewport())
 			show_settings(), ["Fastest: no ambient occlusion, hard shadows, 75% render scale (FSR)", "Balanced (recommended for laptops)", "Best looking: ambient occlusion, soft shadows, MSAA"][i])
 		if i == Game.graphics_quality:
-			qb.add_theme_stylebox_override("normal", K.box(Color(0.55, 0.88, 1.0, 0.28), 0, K.LINE))
+			K.set_active(qb, true)
 		qrow.add_child(qb)
 	_body.add_child(qrow)
 	_body.add_child(_slider("Camera speed", Game.camera_speed, 0.3, 3.0, func(v: float) -> void:

@@ -33,7 +33,7 @@ func setup(p_city: City) -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
-	head.add_child(K.button("Close", func() -> void: visible = false, "Close (Tab / Esc)"))
+	head.add_child(K.button("Close", func() -> void: visible = false, "Close (Tab / Esc)", K.BTN_RED))
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(1176, 600)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -69,7 +69,7 @@ func _process(delta: float) -> void:
 
 func _rebuild() -> void:
 	for p: String in _tabs:
-		(_tabs[p] as Button).add_theme_stylebox_override("normal", K.box(Color(0.55, 0.88, 1.0, 0.28) if p == page else Color(0, 0, 0, 0), 0, K.LINE if p == page else K.LINE_DIM))
+		K.set_active(_tabs[p] as Button, p == page)
 	K.clear(_content)
 	call("_page_" + page.to_lower())
 
@@ -549,7 +549,7 @@ func _rival_panel(r: Dictionary) -> Control:
 		head.add_child(K.stamp("Embargo", K.WARN, -6.0))
 	var rc := K.vbox(2)
 	rc.add_child(K.mono("%s  %+d" % [dip.relation_text(rel).to_upper(), roundi(rel)], 14, K.GOOD if rel >= 25 else (K.BAD if rel < -10 else K.TEXT)))
-	rc.add_child(K.bar(rel + 100.0, 200.0, K.GOOD if rel >= 25 else (K.BAD if rel < -10 else K.LINE), 200.0))
+	rc.add_child(K.bar(rel + 100.0, 200.0, K.GOOD if rel >= 25 else (K.BAD if rel < -10 else K.MUTED), 200.0))
 	head.add_child(rc)
 	v.add_child(head)
 	v.add_child(K.label(d.description, 13, K.MUTED, true))
@@ -567,9 +567,9 @@ func _rival_panel(r: Dictionary) -> Control:
 				Sound.play("error")
 			else:
 				Sound.play("click")
-			_rebuild(), tip)
+			_rebuild(), tip, K.BTN_RED if label in ["Declare war", "Embargo"] else (K.BTN_GREEN if label.begins_with("Gift") or label.begins_with("Propose") else K.BTN_BLUE))
 		if active:
-			b.add_theme_stylebox_override("normal", K.box(Color(0.55, 0.88, 1.0, 0.28), 0, K.LINE))
+			K.set_active(b, true)
 		row.add_child(b)
 	if r.at_war:
 		act.call("Propose peace", func() -> String: return dip.propose_peace(id), "They may refuse. Easier after a few months, or if you are stronger.")

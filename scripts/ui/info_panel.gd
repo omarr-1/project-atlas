@@ -160,7 +160,7 @@ func refresh() -> void:
 				city.notify(why, "error")
 			else:
 				Sound.play("demolish")
-				city.construction.select_building(null)))
+				city.construction.select_building(null), "", K.BTN_RED))
 	_body.add_child(row)
 	# Wrapped labels need a known width before the panel can size itself to its content.
 	for c in _body.get_children():
@@ -247,10 +247,10 @@ func _npc_sheet(c: Dictionary, follow_btn: Button) -> void:
 		var row := K.hbox(8)
 		row.add_child(K.button("I'll do it", func() -> void:
 			city.npcs.accept(c.id)
-			refresh()))
+			refresh(), "", K.BTN_GREEN))
 		row.add_child(K.button("Not now", func() -> void:
 			city.npcs.decline(c.id)
-			refresh(), "They'll ask again later"))
+			refresh(), "They'll ask again later", K.BTN_GREY))
 		_body.add_child(row)
 	elif not active.is_empty():
 		_body.add_child(K.caption("Request accepted", 13, K.ACCENT))
