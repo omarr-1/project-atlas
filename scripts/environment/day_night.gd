@@ -20,6 +20,7 @@ var night := 0.0
 var _sun: DirectionalLight3D
 var _env: Environment
 var _sky: ProceduralSkyMaterial
+var _show_t := 0.0
 
 
 func setup(p_city: City) -> void:
@@ -28,14 +29,20 @@ func setup(p_city: City) -> void:
 	_env = (city.get_node("WorldEnvironment") as WorldEnvironment).environment
 	_sky = _env.sky.sky_material as ProceduralSkyMaterial
 	if city.showcase:
-		time_of_day = 0.66
+		time_of_day = 0.72
 	_apply()
 
 
 func _process(delta: float) -> void:
 	if city == null:
 		return
-	var mult: float = 1.0 if city.showcase else SimClock.SPEEDS[city.clock.speed]
+	if city.showcase:
+		# Title screen: drift slowly between golden hour and the first city lights.
+		_show_t += delta
+		time_of_day = 0.745 + sin(_show_t * 0.06 - 0.6) * 0.018
+		_apply()
+		return
+	var mult: float = SimClock.SPEEDS[city.clock.speed]
 	if mult <= 0.0:
 		return
 	time_of_day = fmod(time_of_day + delta * mult / CYCLE_SECONDS, 1.0)

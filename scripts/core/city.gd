@@ -304,13 +304,22 @@ func _setup_showcase() -> void:
 		[&"factory", Vector2i(53, 52), 1], [&"plaza", Vector2i(48, 43), 0], [&"central_park", Vector2i(38, 50), 0],
 		[&"wind_turbine", Vector2i(30, 44), 0], [&"wind_turbine", Vector2i(32, 43), 0], [&"wind_turbine", Vector2i(34, 44), 0],
 		[&"townhouse", Vector2i(38, 46), 0], [&"water_tower", Vector2i(50, 53), 0], [&"apartment_block", Vector2i(50, 43), 0]]
+	# A street of family houses, two wonders and a few more blocks for the title screen.
+	for y in range(41, 57):
+		buildings.place(road, Vector2i(45, y), 0, false)
+	for y in range(41, 57):
+		if y != 48:
+			demo.append([&"house_small", Vector2i(44, y), 1])
+	demo.append_array([[&"iron_tower", Vector2i(41, 42), 0], [&"colosseum", Vector2i(54, 42), 0],
+		[&"townhouse", Vector2i(46, 57), 0], [&"townhouse", Vector2i(48, 57), 0], [&"market_hall", Vector2i(53, 45), 0]])
 	for e: Array in demo:
-		buildings.place(Catalog.get_building(e[0]), e[1], e[2], false, true)
+		if buildings.check_placement(Catalog.get_building(e[0]), e[1], e[2]) == "":
+			buildings.place(Catalog.get_building(e[0]), e[1], e[2], false, true)
 	for b: Building in buildings.buildings.values():
 		b.state = Building.State.OPERATING
 		b.refresh_status_icon()
-	camera_rig.set_view(25.0, 30.0, 105.0)
-	camera_rig.focus(buildings.grid.cell_to_world(Vector2i(44, 48)), -1, true)
+	camera_rig.set_view(25.0, 28.0, 92.0)
+	camera_rig.focus(buildings.grid.cell_to_world(Vector2i(46, 49)), -1, true)
 	clock.set_speed(0)
 
 
