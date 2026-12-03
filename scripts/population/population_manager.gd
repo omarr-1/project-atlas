@@ -78,6 +78,11 @@ func _assign_workers(job_mult: float) -> void:
 
 
 ## Share of a building's jobs that are filled (1.0 if it has no jobs).
+## Staffing × commute delays: what a workplace actually gets done.
+func productivity_of(b: Building) -> float:
+	return staffing_of(b) * city.commute.access_factor(b)
+
+
 func staffing_of(b: Building) -> float:
 	if b.def.jobs <= 0:
 		return 1.0
@@ -150,6 +155,9 @@ func _compute_satisfaction() -> void:
 	breakdown["Food"] = -r.food_unmet * 12.0
 	breakdown["Waste"] = -city.environment.waste_unhandled * 10.0
 	breakdown["Shopping"] = -(1.0 - r.goods_ratio) * 5.0 if jobs_by_category.get("Commercial", 0) > 0 else 0.0
+	var tr := city.commute.satisfaction_effect()
+	if tr < 0.0:
+		breakdown["Traffic"] = tr
 	if city.economy.money < 0:
 		breakdown["City in debt"] = -6.0
 	var ev := city.mods.add("satisfaction") + city.mods.add("satisfaction_bonus")

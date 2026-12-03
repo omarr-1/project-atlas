@@ -323,6 +323,31 @@ func test_city() -> void:
 			someone = wp
 	check(not someone.is_empty() and String(someone.who.name) != "", "citizens have names")
 	check(city.npcs.thought_for(someone.who) != "" and city.npcs.occupation(someone.who) != "", "citizens have thoughts and jobs")
+	print("-- commuting & day/night")
+	city.commute.mark_dirty()
+	city.commute.daily()
+	check(city.commute.commuters > 0.0 and not city.commute.volume.is_empty(), "commuters travel on roads (%d)" % city.commute.commuters)
+	var busiest: Vector2i = city.commute.worst(1)[0].cell
+	var rb := bm.building_at(busiest)
+	var r_before := city.commute.ratio_at(busiest)
+	bm.upgrade_road(rb)
+	check(rb.level == 2 and TrafficManager.capacity_of(rb) > TrafficManager.CAPACITY_ROAD, "road upgraded to avenue")
+	city.commute.daily()
+	check(city.commute.ratio_at(busiest) < r_before + 0.0001, "avenue lowers congestion (%.2f -> %.2f)" % [r_before, city.commute.ratio_at(busiest)])
+	check(city.commute.satisfaction_effect() <= 0.0 and city.commute.avg_commute > 0.0, "commute time measured (%.1f min)" % city.commute.avg_commute)
+	var route := city.commute.sample_route(RandomNumberGenerator.new())
+	check(route.size() >= 2, "cars get real commuting routes")
+	city.traffic.show_overlay(true)
+	check(city.traffic._overlay.multimesh.instance_count == city.infrastructure.connected.size(), "traffic layer covers every road")
+	city.traffic.show_overlay(false)
+	city.daynight.time_of_day = 0.0
+	city.daynight._apply()
+	check(city.daynight.night > 0.9 and city.daynight.activity() < 0.3, "midnight is dark and quiet")
+	city.daynight.time_of_day = 8.0 / 24.0
+	city.daynight._apply()
+	check(city.daynight.night < 0.1 and city.daynight.activity() > 0.8 and city.daynight.is_rush_hour(), "8:00 is bright rush hour")
+	check(city.daynight.clock_text() == "08:00", "clock shows the time")
+	var avenue_cell := busiest
 	print("-- npc requests")
 	var npcs := city.npcs
 	npcs.state[&"leila"].cooldown = 0
@@ -386,6 +411,8 @@ func test_city() -> void:
 			g2 = x
 	check(g2 != null and g2.construction_left == gardens_left, "construction progress restored")
 	check(c2.npcs.state[&"karim"].active.get("text", "") == karim_q.get("text", "-") and (c2.npcs.state[&"leila"].done as Array).size() == 1, "npc requests restored")
+	check(c2.buildings.building_at(avenue_cell).level == 2, "avenues are saved")
+	check(is_equal_approx(c2.daynight.time_of_day, 8.0 / 24.0), "time of day saved")
 	var bad := {"game": "OTHER"}
 	check(SaveManager.validate(bad) != "", "invalid save rejected")
 	c2.queue_free()

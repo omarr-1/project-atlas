@@ -311,6 +311,24 @@ func _page_infrastructure() -> void:
 	for k: String in problems:
 		r.add_child(K.stat_row(k, K.num(float(problems[k])), K.BAD))
 	r.add_child(K.label("Tip: use the Roads view on the left to find disconnected buildings.", 14, K.MUTED, true))
+	_content.add_child(HSeparator.new())
+	_content.add_child(K.label("Traffic & commuting", 18))
+	var tc := _columns()
+	var cm := city.commute
+	tc[0].add_child(K.stat_row("Commuters", "%s a day" % K.num(cm.commuters)))
+	var mins := cm.avg_commute
+	tc[0].add_child(K.stat_row("Average commute", "%d min" % roundi(mins), K.GOOD if mins < 10 else (K.WARN if mins < 18 else K.BAD)))
+	tc[0].add_child(K.stat_row("Jammed road tiles", K.num(float(cm.congested_cells)), K.BAD if cm.congested_cells > 0 else K.GOOD))
+	tc[0].add_child(K.stat_row("Happiness from traffic", "%+d" % roundi(cm.satisfaction_effect()), K.BAD if cm.satisfaction_effect() < 0 else K.GOOD))
+	tc[1].add_child(K.label("Busiest roads", 15, K.MUTED))
+	for e: Dictionary in cm.worst(5):
+		var row := K.hbox(8)
+		var c: Vector2i = e.cell
+		row.add_child(K.mono("tile %d,%d" % [c.x, c.y], 13))
+		row.add_child(K.bar(minf(float(e.ratio), 1.5), 1.5, Traffic.congestion_color(float(e.ratio)), 220.0))
+		row.add_child(K.mono("%d%%" % roundi(float(e.ratio) * 100), 13))
+		tc[1].add_child(row)
+	tc[1].add_child(K.label("Jams? Build a second route, upgrade busy streets to avenues (AVENUE tool), or move jobs closer to homes. The Traffic view on the left shows every street.", 13, K.MUTED, true))
 
 
 # ---------------------------------------------------------------- Environment

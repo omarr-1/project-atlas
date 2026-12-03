@@ -12,6 +12,7 @@ uniform float window_width = 0.6;   // fraction of spacing
 uniform float window_height = 0.55; // fraction of floor height
 uniform float curtain_wall = 0.0;   // 1 = all-glass office look
 uniform float shop_front = 0.0;     // 1 = glazed ground floor
+global uniform float night_amount;
 
 varying vec3 obj_pos;
 varying vec3 obj_n;
@@ -54,5 +55,9 @@ void fragment() {
 		ROUGHNESS = mix(0.85, 0.08, win);
 		METALLIC = mix(0.0, 0.5, win);
 		SPECULAR = mix(0.4, 0.8, win);
+		// At night about half the windows are lit (shop fronts always).
+		float lit = step(0.45, hash(vec2(floor(u / window_spacing) + 17.0, floor_i * 3.1 + floor(world_y * 0.01))));
+		if (shop_front > 0.5 && floor_i < 0.5) { lit = 1.0; }
+		EMISSION = vec3(1.0, 0.74, 0.42) * 1.4 * night_amount * lit * win;
 	}
 }

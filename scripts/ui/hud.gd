@@ -163,7 +163,7 @@ func refresh() -> void:
 	var f: Dictionary = city.resources.stats[&"food"]
 	_food.text = "%s t" % K.num(f.stock)
 	_food.add_theme_color_override("font_color", K.BAD if city.resources.food_unmet > 0.01 else K.TEXT)
-	_date.text = city.clock.date_text()
+	_date.text = "%s  %s" % [city.clock.date_text(), city.daynight.clock_text()]
 	_refresh_goal()
 	if info_panel and info_panel.visible:
 		info_panel.refresh()
@@ -285,10 +285,10 @@ func _build_overlay_bar() -> void:
 	v.offset_top = -80
 	root.add_child(v)
 	v.add_child(K.caption("Map layers", 11))
-	for mode: String in ["Pollution", "Services", "Roads", "Land value"]:
+	for mode: String in ["Traffic", "Pollution", "Services", "Roads", "Land value"]:
 		var m := mode
 		var b := K.button(mode, func() -> void: set_overlay("" if _overlay_mode == m else m),
-			{"Pollution": "Show air pollution", "Services": "Show health/education/safety/fire coverage",
+			{"Traffic": "Show congestion on every street: green free, red jammed", "Pollution": "Show air pollution", "Services": "Show health/education/safety/fire coverage",
 			"Roads": "Show road connection: red = no access", "Land value": "Show how attractive each area is"}[mode])
 		b.custom_minimum_size.x = 130
 		b.add_theme_stylebox_override("normal", K.box(Color(K.PAPER, 0.75), 0, K.LINE_DIM))
@@ -305,6 +305,7 @@ func set_overlay(mode: String) -> void:
 
 
 func _apply_overlay() -> void:
+	city.traffic.show_overlay(_overlay_mode == "Traffic")
 	var values := {}
 	var color := Color(1.0, 0.3, 0.1)
 	var g := city.buildings.grid

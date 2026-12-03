@@ -59,7 +59,7 @@ func storable(id: StringName) -> bool:
 func output_factor(b: Building) -> float:
 	var f := float(b.level)
 	if b.def.jobs > 0:
-		var st := city.population.staffing_of(b)
+		var st := city.population.productivity_of(b)
 		# Utilities are largely automated: half output even with nobody on shift.
 		f *= (0.5 + 0.5 * st) if b.def.category == BuildingDef.Category.UTILITIES else st
 	if b.def.category == BuildingDef.Category.INDUSTRIAL:

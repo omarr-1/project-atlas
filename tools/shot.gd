@@ -30,9 +30,55 @@ func _ready() -> void:
 			for r in city.diplomacy.rivals:
 				print("%s pop %d culture %d mil %d rel %d war %s target %s" % [r.id, int(r.population), int(r.culture_total), int(r.military), int(r.relation), r.at_war, r.wonder_target])
 			print("claimed ", city.culture.claimed)
+			var cm := city.commute
+			print("commute: %d commuters, avg %.1f min, jammed %d, worst %.2f, sat effect %.1f, breakdown %s" % [cm.commuters, cm.avg_commute, cm.congested_cells, cm.worst_ratio, cm.satisfaction_effect(), city.population.breakdown])
 			print("player culture %d rate %.1f tourism %.1f defense %.0f score %d" % [city.culture.culture_total, city.culture.culture_rate, city.culture.tourism_rate, city.diplomacy.player_defense(), city.diplomacy.player_score()])
 			get_tree().quit()
 			return
+	if mode == "traffic":
+		CityBot.new(city).run(days)
+		if city.hud.tutorial:
+			city.hud.tutorial.finish()
+		if city.hud.dialogs.is_open():
+			city.hud.dialogs.close()
+		city.diplomacy._last_proposal_month = 999999
+		city.clock.set_speed(1)
+		# Upgrade the busiest street to an avenue.
+		for e: Dictionary in city.commute.worst(6):
+			var rb := city.buildings.building_at(e.cell)
+			if rb and rb.def.is_road():
+				city.buildings.upgrade_road(rb)
+		city.commute.daily()
+		city.daynight.time_of_day = 8.2 / 24.0
+		var cam = city.camera_rig
+		var w: Dictionary = city.commute.worst(1)[0] if not city.commute.worst(1).is_empty() else {"cell": Vector2i(45, 44)}
+		var tgt: Vector3 = city.buildings.grid.cell_to_world(w.cell)
+		cam.target = tgt
+		cam._target_goal = tgt
+		cam.distance = 60.0
+		cam._distance_goal = 60.0
+		await _wait(3.0)
+		await _save(out)
+		city.hud.set_overlay("Traffic")
+		cam.distance = 130.0
+		cam._distance_goal = 130.0
+		await _wait(1.0)
+		await _save(out.replace(".png", "_layer.png"))
+		city.hud.set_overlay("")
+		city.hud.dashboard.open_page("Infrastructure")
+		await _wait(0.5)
+		await _save(out.replace(".png", "_dash.png"))
+		city.hud.dashboard.visible = false
+		city.daynight.time_of_day = 18.2 / 24.0
+		cam.distance = 75.0
+		cam._distance_goal = 75.0
+		await _wait(0.6)
+		await _save(out.replace(".png", "_dusk.png"))
+		city.daynight.time_of_day = 21.5 / 24.0
+		await _wait(0.6)
+		await _save(out.replace(".png", "_night.png"))
+		get_tree().quit()
+		return
 	if mode == "people":
 		CityBot.new(city).run(days)
 		city.clock.set_speed(1)

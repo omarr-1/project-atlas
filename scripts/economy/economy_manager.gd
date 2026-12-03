@@ -79,9 +79,9 @@ func income_rates() -> Dictionary:
 		if b.def.jobs <= 0 or b.state != Building.State.OPERATING:
 			continue
 		if b.def.category == BuildingDef.Category.COMMERCIAL:
-			com_workers += b.def.jobs * b.level * pop.staffing_of(b)
+			com_workers += b.def.jobs * b.level * pop.productivity_of(b)
 		elif b.def.category == BuildingDef.Category.INDUSTRIAL:
-			ind_workers += b.def.jobs * b.level * pop.staffing_of(b)
+			ind_workers += b.def.jobs * b.level * pop.productivity_of(b)
 	var shops := clampf(city.resources.goods_ratio * 0.6 + 0.4, 0.0, 1.0)
 	var com_tax_drag := clampf(1.0 - maxf(tax["commercial"] - 0.09, 0.0) * 3.0, 0.3, 1.0)
 	return {

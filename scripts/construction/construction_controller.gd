@@ -15,7 +15,10 @@ signal selection_changed(building: Building)
 signal hover_info(text: String, ok: bool)
 signal feedback(text: String, ok: bool)
 
-enum Tool { SELECT, BUILD, ROAD, ZONE, DEMOLISH, MOVE }
+enum Tool { SELECT, BUILD, ROAD, ZONE, DEMOLISH, MOVE, AVENUE }
+
+## Price of turning one road tile into an avenue.
+const AVENUE_COST := 60
 
 var enabled := true
 var tool: Tool = Tool.SELECT
@@ -291,7 +294,7 @@ func _update_hover(cell: Vector2i, force: bool = false) -> void:
 			hover_info.emit(("Demolish %s" % b.def.display_name) if b else "Demolish: click a building", b != null)
 		Tool.BUILD, Tool.MOVE:
 			_update_ghost(cell)
-		Tool.ROAD, Tool.ZONE:
+		Tool.ROAD, Tool.ZONE, Tool.AVENUE:
 			if _dragging:
 				_update_drag_preview(cell)
 			else:
@@ -384,7 +387,7 @@ func _on_press(cell: Vector2i, screen: Vector2) -> void:
 			var b := _pick_building(screen, cell)
 			if b:
 				_demolish(b)
-		Tool.ROAD, Tool.ZONE:
+		Tool.ROAD, Tool.ZONE, Tool.AVENUE:
 			if city.buildings.grid.in_map(cell):
 				_drag_start = cell
 				_dragging = true
@@ -397,6 +400,8 @@ func _on_release(cell: Vector2i) -> void:
 	_dragging = false
 	if tool == Tool.ROAD:
 		_finish_road(cell)
+	elif tool == Tool.AVENUE:
+		_finish_avenue(cell)
 	elif tool == Tool.ZONE:
 		_finish_zone(cell)
 	_clear_preview()
@@ -454,7 +459,7 @@ static func rect_cells(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
 
 
 func _drag_cells(cell: Vector2i) -> Array[Vector2i]:
-	if tool == Tool.ROAD:
+	if tool == Tool.ROAD or tool == Tool.AVENUE:
 		return road_path(_drag_start, cell)
 	return rect_cells(_drag_start, cell)
 
@@ -463,6 +468,11 @@ func _update_single_preview(cell: Vector2i) -> void:
 	_clear_preview()
 	if not city.buildings.grid.in_map(cell):
 		hover_info.emit("", true)
+		return
+	if tool == Tool.AVENUE:
+		var p := _avenue_price(cell)
+		_show_tiles([cell], [p >= 0])
+		hover_info.emit("Avenue · carries 2.5× more traffic · %s  —  drag along a road" % City.fmt_money(maxi(p, 0)) if p != 0 else "Already an avenue", p > 0)
 		return
 	if tool == Tool.ROAD:
 		var ok := _road_cell_ok(cell)
@@ -476,6 +486,19 @@ func _update_single_preview(cell: Vector2i) -> void:
 
 func _update_drag_preview(cell: Vector2i) -> void:
 	var cells := _drag_cells(cell)
+	if tool == Tool.AVENUE:
+		var a_oks: Array[bool] = []
+		var total := 0
+		var tiles := 0
+		for c in cells:
+			var p := _avenue_price(c)
+			a_oks.append(p >= 0)
+			if p > 0:
+				total += p
+				tiles += 1
+		_show_tiles(cells, a_oks)
+		hover_info.emit("%d avenue tiles · %s" % [tiles, City.fmt_money(total)], tiles > 0)
+		return
 	var oks: Array[bool] = []
 	var n := 0
 	for c in cells:
@@ -515,6 +538,48 @@ func _finish_road(cell: Vector2i) -> void:
 	if built > 0:
 		Sound.play("road")
 		feedback.emit("Built %d road tiles (%s)" % [built, City.fmt_money(built * price)], true)
+
+
+## Cost to make `c` an avenue: -1 = impossible, 0 = already one.
+func _avenue_price(c: Vector2i) -> int:
+	var b := city.buildings.building_at(c)
+	if b and b.def.is_road():
+		return 0 if b.level >= 2 else AVENUE_COST
+	var road := Catalog.get_building(&"road")
+	if city.buildings.check_placement(road, c, 0) == "":
+		return int(city.build_price(road)) + AVENUE_COST
+	return -1
+
+
+func start_avenue() -> void:
+	select_tool(Tool.AVENUE, Catalog.get_building(&"road"))
+
+
+func _finish_avenue(cell: Vector2i) -> void:
+	var done := 0
+	var spent := 0
+	var road := Catalog.get_building(&"road")
+	for c in road_path(_drag_start, cell):
+		var p := _avenue_price(c)
+		if p <= 0:
+			continue
+		if not city.economy.can_afford(p):
+			feedback.emit("Ran out of money after %d tiles" % done, false)
+			break
+		var b := city.buildings.building_at(c)
+		if b == null:
+			if city.pay_for(road) != "":
+				break
+			b = city.buildings.place(road, c, 0)
+			if b == null:
+				continue
+		city.economy.spend(AVENUE_COST, "construction")
+		city.buildings.upgrade_road(b)
+		done += 1
+		spent += p
+	if done > 0:
+		Sound.play("road")
+		feedback.emit("Built %d avenue tiles (%s)" % [done, City.fmt_money(spent)], true)
 
 
 func _finish_zone(cell: Vector2i) -> void:

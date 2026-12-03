@@ -27,10 +27,13 @@ func setup(p_city: City) -> void:
 	bar.add_child(h)
 	for t: Array in [["Select", ConstructionController.Tool.SELECT, "Inspect buildings (Esc)"],
 			["Roads", ConstructionController.Tool.ROAD, "Drag to build roads (T)"],
+			["Avenue", ConstructionController.Tool.AVENUE, "Drag along a street to make it a four-lane avenue: 2.5× the traffic"],
 			["Bulldoze", ConstructionController.Tool.DEMOLISH, "Click or drag to demolish (X)"]]:
 		var tool: int = t[1]
 		var b := K.button(t[0], func() -> void:
-			if tool == ConstructionController.Tool.ROAD:
+			if tool == ConstructionController.Tool.AVENUE:
+				city.construction.start_avenue()
+			elif tool == ConstructionController.Tool.ROAD:
 				city.construction.start_build(Catalog.get_building(&"road"))
 			else:
 				city.construction.select_tool(tool)
@@ -40,7 +43,8 @@ func setup(p_city: City) -> void:
 	h.add_child(VSeparator.new())
 	for tab: String in TABS:
 		var tb := tab
-		var b := K.button(tab, func() -> void: _toggle_tab(tb))
+		var short := {"Public services": "Services", "Parks & green": "Parks", "Residential": "Homes", "Commercial": "Shops", "Industrial": "Industry"}
+		var b := K.button(String(short.get(tab, tab)), func() -> void: _toggle_tab(tb))
 		_tab_buttons[tab] = b
 		h.add_child(b)
 	var spacer := Control.new()

@@ -212,7 +212,8 @@ func _balance_count() -> void:
 	var want := 0
 	if roads.size() > 3:
 		var pop := city.population.population if not city.showcase else 500.0
-		want = mini(mini(int(pop / 4.0), MAX_PEOPLE), roads.size() * 3)
+		var activity := city.daynight.activity() if city.daynight else 0.6
+		want = mini(mini(int(pop / 4.0 * (0.35 + 0.65 * activity)), MAX_PEOPLE), roads.size() * 3)
 	if not _npcs_spawned and roads.size() > 3 and not city.showcase:
 		_spawn_npcs(roads)
 	want += _npc_count()

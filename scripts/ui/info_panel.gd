@@ -59,7 +59,8 @@ func refresh() -> void:
 	var d := building.def
 	var head := K.hbox(8)
 	head.add_child(K.swatch(d.category_color(), Vector2(6, 28)))
-	var title := K.title(d.display_name + ("" if building.level == 1 else "  · L%d" % building.level), 20)
+	var shown_name := ("Avenue" if building.level >= 2 else "Road") if d.is_road() else d.display_name + ("" if building.level == 1 else "  · L%d" % building.level)
+	var title := K.title(shown_name, 20)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(K.button("X", func() -> void: city.construction.select_building(null)))
@@ -83,6 +84,20 @@ func refresh() -> void:
 	if not d.is_road():
 		_body.add_child(K.stat_row("Size", "%d x %d cells" % [building.area().x, building.area().y]))
 	_body.add_child(K.stat_row("Upkeep", "free (private)" if building.private else "%s / month" % City.fmt_money(d.maintenance * lvl)))
+	if d.is_road():
+		var r := city.commute.ratio_at(building.origin)
+		var cap := TrafficManager.capacity_of(building)
+		_body.add_child(K.stat_row("Traffic", "%s / %s cars a day" % [K.num(float(city.commute.volume.get(building.origin, 0.0))), K.num(cap)]))
+		_body.add_child(K.bar(minf(r, 1.5), 1.5, Traffic.congestion_color(r), 336.0))
+		_body.add_child(K.label(["Free-flowing.", "Busy at rush hour.", "Jammed: workplaces here lose productivity and commutes get longer."][0 if r < 0.6 else (1 if r < 1.0 else 2)], 13, K.MUTED if r < 1.0 else K.BAD, true))
+		if building.level < 2:
+			var ab := K.button("Upgrade to avenue (%s)" % City.fmt_money(ConstructionController.AVENUE_COST), func() -> void:
+				if city.economy.spend(ConstructionController.AVENUE_COST, "construction"):
+					city.buildings.upgrade_road(building)
+					Sound.play("road")
+				refresh(), "Four lanes with a median: carries 2.5× more traffic, a bit faster. Drag the AVENUE tool to upgrade a whole street.")
+			ab.disabled = not city.economy.can_afford(ConstructionController.AVENUE_COST)
+			_body.add_child(ab)
 	if d.housing > 0:
 		var occ := city.population.occupancy
 		_body.add_child(K.stat_row("Residents", "%d / %d" % [roundi(d.housing * lvl * occ), int(d.housing * lvl)]))

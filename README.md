@@ -30,6 +30,12 @@ A 3D city-building and management strategy game made with Godot 4.
     school principal, the doctor, the shopkeeper, the park ranger and the police captain — wear coloured caps. A **!**
     above their head means they have a request: click them, accept it, and finish it for a cash reward and
     happier citizens. Open requests are listed under Dashboard → Goals. *Follow* keeps the camera on someone.
+15. **Traffic & commuting** — every worker drives from home to their job and back on your roads. Busy streets
+    jam (see the **Traffic** map layer and Dashboard → Infrastructure): workplaces on jammed streets lose
+    productivity and long commutes make people unhappy. Build second routes, or drag the **AVENUE** tool along a
+    street to make it a four-lane avenue (2.5× capacity). Click a road to see its traffic.
+16. **Day & night** — the sun sets, windows and street lamps light up, cars switch on their headlights, and
+    streets fill up at the 8:00 and 17:30 rush hours and empty at night. The clock is next to the date.
 13. **Tutorial** — runs on your first city, or any time from the main menu (*Tutorial*).
 
 Citizens walk the sidewalks and cars drive the streets (both purely visual). If the game runs slowly, open

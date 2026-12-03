@@ -36,9 +36,12 @@ var mods := Modifiers.new()
 @onready var culture: CultureManager = $Systems/Culture
 @onready var diplomacy: DiplomacyManager = $Systems/Diplomacy
 @onready var npcs: NpcManager = $Systems/Npcs
+## Commuting simulation (congestion); `traffic` is the visual cars.
+@onready var commute: TrafficManager = $Systems/Commute
 @onready var hud: CanvasLayer = $HUD
 @onready var traffic: Traffic = $Traffic
 @onready var pedestrians: Pedestrians = $Pedestrians
+@onready var daynight: DayNight = $DayNight
 
 var _is_over := false
 
@@ -48,7 +51,7 @@ func _ready() -> void:
 	var grid := CityGrid.new(Vector2i(96, 96))
 	grid.districts.append(Progression.START_DISTRICT)
 	buildings.grid = grid
-	for sys: Node in [infrastructure, resources, population, environment, economy, zoning, research, events, progression, culture, diplomacy, npcs]:
+	for sys: Node in [infrastructure, resources, population, environment, economy, zoning, research, events, progression, culture, diplomacy, npcs, commute]:
 		sys.call("setup", self)
 	if not save.is_empty():
 		progression.deserialize(save.get("progression", {}))
@@ -65,6 +68,7 @@ func _ready() -> void:
 	construction.setup(self)
 	traffic.setup(self)
 	pedestrians.setup(self)
+	daynight.setup(self)
 	_refresh_all()
 	terrain.update_rival_skylines(diplomacy.rivals)
 	if showcase:
@@ -148,6 +152,7 @@ func _on_day(_day: int) -> void:
 	population.count_capacity()
 	resources.daily()
 	environment.daily()
+	commute.daily()
 	population.daily()
 	economy.daily()
 	culture.daily()
@@ -252,6 +257,8 @@ func _refresh_all() -> void:
 	resources.daily()
 	resources.deserialize(stocks)
 	environment.daily()
+	commute.mark_dirty()
+	commute.daily()
 	economy.money = money
 	economy.month_income = inc
 	economy.month_expense = exp
@@ -324,6 +331,7 @@ func serialize() -> Dictionary:
 		"economy": economy.serialize(), "resources": resources.serialize(), "population": population.serialize(),
 		"research": research.serialize(), "events": events.serialize(), "progression": progression.serialize(),
 		"culture": culture.serialize(), "diplomacy": diplomacy.serialize(), "npcs": npcs.serialize(),
+		"time_of_day": daynight.time_of_day,
 		"camera": {"x": camera_rig.target.x, "z": camera_rig.target.z},
 	}
 
@@ -353,6 +361,8 @@ func _apply_save(d: Dictionary) -> void:
 			continue
 		var b := buildings.place(def, origin, rot, false, true)
 		b.level = clampi(int(e.get("level", 1)), 1, 5)
+		if def.is_road() and b.level >= 2:
+			b._rebuild_model()
 		b.private = bool(e.get("private", false))
 		var cl := clampi(int(e.get("construction_left", 0)), 0, def.build_days)
 		if cl > 0:
@@ -368,6 +378,7 @@ func _apply_save(d: Dictionary) -> void:
 	culture.deserialize(d.get("culture", {}))
 	diplomacy.deserialize(d.get("diplomacy", []))
 	npcs.deserialize(d.get("npcs", {}))
+	daynight.time_of_day = clampf(float(d.get("time_of_day", 0.32)), 0.0, 1.0)
 	events.deserialize(d.get("events", {}))
 	clock.day = int(d.clock.get("day", 0))
 	clock._last_month = int(clock.date_dict().month)

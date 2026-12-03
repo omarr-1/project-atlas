@@ -49,6 +49,20 @@ Full design: `docs/ARCHITECTURE.md`. Player guide: `README.md`.
   marker), gives others "who"; pick(screen) → ConstructionController.person_selected → InfoPanel citizen sheet;
   CityCamera.follow Callable.
 
+- Commuting: TrafficManager (Systems/Commute = city.commute; daily after environment, before population).
+  Origins = home access road cells (workers = employed × housing share), destinations = workplaces (jobs ×
+  staffing); Dial's-bucket Dijkstra per origin (12 origins/day round-robin, all when the network changes),
+  gravity model to the 8 best workplaces, flows cached per origin then summed into volume/ratio. Capacity
+  road 200 / avenue 500 (road level 2). Penalty on jammed cells feeds the next routing. Effects:
+  population.productivity_of (= staffing × access_factor) used by resources & economy; "Traffic" satisfaction.
+  Traffic (visual) drives sample_route paths, slows by ratio, draws the Traffic layer (MultiMesh).
+- Avenues: ConstructionController Tool.AVENUE (+AVENUE_COST), BuildingManager.upgrade_road, road_mask bit 16.
+- DayNight (city.daynight): time_of_day cycles in CYCLE_SECONDS (240 s at 1×), sets global shader param
+  `night_amount` (declared in project.godot [shader_globals]) used by facade.gdshader, night_windows.gdshader
+  (material for imported Kenney models; glass = light-blue texels) and night_light.gdshader (lamps, headlights);
+  activity() scales cars and walkers. Saved as time_of_day.
+- Packed arrays are values: never append to one inside a Dictionary/Array (`d.cells.append` edits a copy).
+
 ## Gotchas
 - Static/const can't hold class_name refs in const → use preload(...) (see `const K := preload(...)`).
 - Typed-inference warnings are errors in this setup: annotate `var x: T = dict[...]`.

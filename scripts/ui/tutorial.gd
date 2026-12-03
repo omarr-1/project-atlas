@@ -74,7 +74,7 @@ func _define_steps() -> void:
 			"target": func() -> Control: return bm._tab_buttons.get("Zones"),
 			"start": func() -> void: _snap.zoned = _zoned(),
 			"done": func() -> bool: return _zoned() >= int(_snap.zoned) + 4},
-		{"title": "Place a building your way", "text": "Open PARKS & GREEN and pick the Pocket Park. Before you click to place it, press R to turn it — you choose exactly where and which way every building goes. Red means the spot is blocked.",
+		{"title": "Place a building your way", "text": "Open PARKS and pick the Pocket Park. Before you click to place it, press R to turn it — you choose exactly where and which way every building goes. Red means the spot is blocked.",
 			"target": func() -> Control: return bm._tab_buttons.get("Parks & green"),
 			"start": func() -> void: _snap.built = _player_buildings(),
 			"done": func() -> bool: return _player_buildings() > int(_snap.built)},

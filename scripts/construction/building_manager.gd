@@ -93,6 +93,15 @@ func move(b: Building, origin: Vector2i, rot: int) -> String:
 	return ""
 
 
+## Turns a road tile into a four-lane avenue (level 2).
+func upgrade_road(b: Building) -> void:
+	if not b.def.is_road() or b.level >= 2:
+		return
+	b.level = 2
+	b._rebuild_model()
+	building_moved.emit(b)   # same effect for listeners: network & traffic recompute
+
+
 ## Price of moving a building (a fraction of building it again).
 static func move_price(def: BuildingDef) -> float:
 	return roundf(maxf(def.build_cost * 0.1, 50.0))

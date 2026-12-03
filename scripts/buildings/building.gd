@@ -68,7 +68,7 @@ func _rebuild_model() -> void:
 		_model.queue_free()
 	if _body:
 		_body.queue_free()
-	_model = BuildingVisuals.build(def, uid * 7919, road_mask)
+	_model = BuildingVisuals.build(def, uid * 7919, road_mask | (16 if def.is_road() and level >= 2 else 0))
 	_model.rotation.y = -rot * PI * 0.5
 	add_child(_model)
 	if construction_left > 0:

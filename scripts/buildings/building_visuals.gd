@@ -65,7 +65,7 @@ static func build(def: BuildingDef, seed_value: int = 0, road_mask: int = 0) -> 
 		if VisualKit._merged_cache.has(key):
 			VisualKit.merge_static(root, key)
 		else:
-			StylesCivic.road(root, w, road_mask)
+			StylesCivic.road(root, w, road_mask & 15, road_mask & 16 != 0)
 			VisualKit.merge_static(root, key)
 		for mi in root.get_children():
 			(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -100,6 +100,34 @@ static func _imported(root: Node3D, def: BuildingDef, scene: PackedScene, w: flo
 	holder.scale = Vector3(s, s * def.model_height, s)
 	var c := box.get_center()
 	holder.position = Vector3(-c.x * s, 0.11 - box.position.y * s * def.model_height, -c.z * s)
+	add_night_windows(holder)
+
+
+static var _night_mats: Dictionary = {}   # Texture2D -> ShaderMaterial
+static var _night_shader: Shader
+
+
+## Swaps imported models' material for one whose glass glows at night (shaders/night_windows.gdshader).
+static func add_night_windows(node: Node) -> void:
+	if _night_shader == null:
+		_night_shader = load("res://shaders/night_windows.gdshader")
+	for n in node.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or mi.mesh.get_surface_count() == 0:
+			continue
+		var m := mi.get_active_material(0) as BaseMaterial3D
+		if m == null or m.albedo_texture == null:
+			continue
+		var sm: ShaderMaterial = _night_mats.get(m.albedo_texture)
+		if sm == null:
+			sm = ShaderMaterial.new()
+			sm.shader = _night_shader
+			sm.set_shader_parameter("albedo_tex", m.albedo_texture)
+			_night_mats[m.albedo_texture] = sm
+		for si in mi.mesh.get_surface_count():
+			var sm_i := mi.get_active_material(si) as BaseMaterial3D
+			if sm_i and sm_i.albedo_texture == m.albedo_texture:
+				mi.set_surface_override_material(si, sm)
 
 
 ## Bounding box of all meshes under `node` in its local space.

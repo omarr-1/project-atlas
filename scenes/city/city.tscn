@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/city.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/core/sim_clock.gd" id="2"]
@@ -21,6 +21,8 @@
 [ext_resource type="Script" path="res://scripts/diplomacy/diplomacy_manager.gd" id="19"]
 [ext_resource type="Script" path="res://scripts/infrastructure/pedestrians.gd" id="20"]
 [ext_resource type="Script" path="res://scripts/population/npc_manager.gd" id="21"]
+[ext_resource type="Script" path="res://scripts/infrastructure/traffic_manager.gd" id="22"]
+[ext_resource type="Script" path="res://scripts/environment/day_night.gd" id="23"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.32, 0.5, 0.78, 1)
@@ -86,6 +88,9 @@ script = ExtResource("6")
 current = true
 far = 3000.0
 
+[node name="DayNight" type="Node" parent="."]
+script = ExtResource("23")
+
 [node name="Pedestrians" type="Node3D" parent="."]
 script = ExtResource("20")
 
@@ -126,6 +131,9 @@ script = ExtResource("18")
 
 [node name="Diplomacy" type="Node" parent="Systems"]
 script = ExtResource("19")
+
+[node name="Commute" type="Node" parent="Systems"]
+script = ExtResource("22")
 
 [node name="Npcs" type="Node" parent="Systems"]
 script = ExtResource("21")

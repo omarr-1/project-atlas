@@ -98,7 +98,18 @@ static func park_large(root: Node3D, def: BuildingDef, w: float, d: float, rng: 
 
 
 ## Road tile. `mask`: bit 1 = road to the north (-Z), 2 = east (+X), 4 = south (+Z), 8 = west (-X).
-static func road(root: Node3D, w: float, mask: int) -> void:
+static var _lamp_mat: ShaderMaterial
+
+
+static func lamp_material() -> ShaderMaterial:
+	if _lamp_mat == null:
+		_lamp_mat = ShaderMaterial.new()
+		_lamp_mat.shader = load("res://shaders/night_light.gdshader")
+	return _lamp_mat
+
+
+## `avenue`: four lanes with a planted median on straight pieces.
+static func road(root: Node3D, w: float, mask: int, avenue: bool = false) -> void:
 	var asphalt := K.mat(Color(0.2, 0.21, 0.23), 0.92)
 	var walk := K.mat(Color(0.7, 0.69, 0.67), 0.9)
 	var line := K.mat(Color(0.95, 0.95, 0.9), 0.6)
@@ -119,6 +130,32 @@ static func road(root: Node3D, w: float, mask: int) -> void:
 	for bit in [1, 2, 4, 8]:
 		if mask & bit:
 			links += 1
+	# Street lamp on straight pieces (glows at night).
+	var straight_ns := mask == 5 or mask == 1 or mask == 4
+	var straight_ew := mask == 10 or mask == 2 or mask == 8
+	if straight_ns or straight_ew:
+		var pole := K.mat(Color(0.3, 0.32, 0.35), 0.6, 0.4)
+		var lp := Vector3(h - 0.12, 0, 0) if straight_ns else Vector3(0, 0, h - 0.12)
+		K.box(root, Vector3(0.12, 3.2, 0.12), lp, pole)
+		var arm := Vector3(-0.45, 0, 0) if straight_ns else Vector3(0, 0, -0.45)
+		K.box(root, Vector3(0.9, 0.08, 0.1) if straight_ns else Vector3(0.1, 0.08, 0.9), lp + arm + Vector3(0, 3.12, 0), pole)
+		K.box(root, Vector3(0.36, 0.1, 0.22) if straight_ns else Vector3(0.22, 0.1, 0.36), lp + arm * 1.9 + Vector3(0, 3.02, 0), StylesCivic.lamp_material())
+	if avenue and links <= 2:
+		var ns_a := (mask & 1) != 0 or (mask & 4) != 0
+		var ew_a := (mask & 2) != 0 or (mask & 8) != 0
+		if ns_a != ew_a or links == 0:
+			var along_z := ns_a and not ew_a
+			var green := K.mat(Color(0.36, 0.55, 0.3), 0.95)
+			var kerb := K.mat(Color(0.75, 0.74, 0.7), 0.9)
+			var lane := K.mat(Color(0.95, 0.95, 0.9), 0.6)
+			var len := w
+			K.box(root, Vector3(0.62, 0.2, len) if along_z else Vector3(len, 0.2, 0.62), Vector3.ZERO, kerb)
+			K.box(root, Vector3(0.5, 0.24, len) if along_z else Vector3(len, 0.24, 0.5), Vector3.ZERO, green)
+			for side in [-1.0, 1.0]:
+				for t in [-0.9, 1.1]:
+					var pos := Vector3(side * 1.0, 0, t) if along_z else Vector3(t, 0, side * 1.0)
+					K.box(root, Vector3(0.1, 0.11, 0.9) if along_z else Vector3(0.9, 0.11, 0.1), pos, lane)
+			return
 	if links <= 2:
 		var ns := (mask & 1) != 0 or (mask & 4) != 0
 		var ew := (mask & 2) != 0 or (mask & 8) != 0
