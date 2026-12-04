@@ -61,6 +61,13 @@ func _draw() -> void:
 			draw_circle(c + Vector2(0, r * 0.08), r * 0.42, Color(0.95, 0.2, 0.2))
 			draw_circle(c + Vector2(-r * 0.12, -r * 0.04), r * 0.12, Color(1, 0.6, 0.6))
 			draw_colored_polygon(_ellipse(c + Vector2(r * 0.18, -r * 0.48), Vector2(r * 0.22, r * 0.1), -0.5, TAU), Color(0.35, 0.75, 0.2))
+		"hammer":
+			_disc(c, r, Color(0.95, 0.62, 0.2))
+			draw_line(c + Vector2(-r * 0.45, r * 0.5), c + Vector2(r * 0.25, -r * 0.2), Color(0.45, 0.28, 0.15), r * 0.22, true)
+			var hd := PackedVector2Array([c + Vector2(-r * 0.1, -r * 0.55), c + Vector2(r * 0.55, r * 0.05), c + Vector2(r * 0.35, r * 0.25), c + Vector2(-r * 0.3, -r * 0.35)])
+			draw_colored_polygon(hd, Color(0.75, 0.78, 0.82))
+			hd.append(hd[0])
+			draw_polyline(hd, OUT, 2.0, true)
 		"crate":
 			_disc(c, r, Color(0.55, 0.78, 0.35))
 			var q := r * 0.5

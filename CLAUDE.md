@@ -100,6 +100,18 @@ Full design: `docs/ARCHITECTURE.md`. Player guide: `README.md`.
 - Tutorial: CARDS (story intro, game paused) then _steps with an Arrow + glow on the target control.
 - tools/shot.gd modes "perf" (fps/draw calls/primitives + geometry per group) and "newcity".
 
+- Clash progression: TownHallRules (required TH per building from cost/unlock_population + STARTERS,
+  max_level = TH+2, max_count per category, build/upgrade cost+time). City.town_hall_level(),
+  count_problem(), is_available()/lock_reason() use it (population no longer unlocks buildings).
+- BuilderManager (Systems/Builders): jobs {uid, kind build/upgrade, total, left}, advanced in _process by
+  game speed; Building.job_kind/job_progress drive scaffolding; finish -> level+1, celebrate(), XP.
+  ConstructionController.upgrade() starts a job (no instant level-ups). Wonders keep construction_left.
+- Building.power() = 1 + 0.5*(level-1) replaces "* b.level" in the simulation; under_construction().
+- EconomyManager: business income piles into Building.stored (cap = 12 days); collect(b) respects
+  money_cap() (30k + 30k*TH + 25k*power per Treasury). Residential tax still arrives daily.
+- MayorXP (Systems/Xp): add(xp), needed(level) = 60*level^1.5.
+- city.sync_simulation: CityBot/tests run day steps synchronously (in play the day is spread over 3 frames).
+
 ## Gotchas
 - Static/const can't hold class_name refs in const → use preload(...) (see `const K := preload(...)`).
 - Typed-inference warnings are errors in this setup: annotate `var x: T = dict[...]`.

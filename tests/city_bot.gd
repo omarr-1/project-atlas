@@ -35,6 +35,10 @@ func zone(a: Vector2i, b: Vector2i, z: ZoningManager.Zone) -> void:
 
 
 func setup_city() -> void:
+	# Clash progression: the bot plays a mid-game city (Town Hall 5, builders not needed).
+	for x in city.buildings.buildings.values():
+		if (x as Building).def.id == &"town_hall":
+			(x as Building).level = 5
 	var row := City.HIGHWAY_ROW
 	# streets
 	road_line(Vector2i(46, row), Vector2i(55, row))

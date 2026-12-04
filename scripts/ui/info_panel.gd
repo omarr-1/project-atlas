@@ -59,13 +59,38 @@ func refresh() -> void:
 	var d := building.def
 	var head := K.hbox(8)
 	head.add_child(K.swatch(d.category_color(), Vector2(6, 28)))
-	var shown_name := ("Avenue" if building.level >= 2 else "Road") if d.is_road() else d.display_name + ("" if building.level == 1 else "  · L%d" % building.level)
+	var shown_name := ("Avenue" if building.level >= 2 else "Road") if d.is_road() else d.display_name
 	var title := K.title(shown_name, 20)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(K.button("X", func() -> void: city.construction.select_building(null)))
 	_body.add_child(head)
 	_body.add_child(K.caption("%s%s  ·  ref %04d" % [d.category_name(), "  ·  private" if building.private else "", building.uid], 11))
+	if not d.is_road():
+		# Level stars, Clash-style: "Level 3 / 5" (max set by the Town Hall).
+		var top := TownHallRules.max_level(d, city.town_hall_level())
+		var lv := K.hbox(6)
+		lv.add_child(K.stamp("LEVEL %d" % building.level, K.BTN_PURPLE, 0.0))
+		lv.add_child(K.caption("max %d at Town Hall %d" % [top, city.town_hall_level()] if d.id != &"town_hall" else "Town Hall %d of %d" % [building.level, TownHallRules.MAX_TH], 12))
+		_body.add_child(lv)
+	var job := city.builders.job_of(building)
+	if not job.is_empty():
+		var prog := 1.0 - float(job.left) / maxf(float(job.total), 0.001)
+		_body.add_child(K.stat_row("Builder", "%s in %s" % ["Ready" if String(job.kind) == "build" else "Level %d" % (building.level + 1),
+			TownHallRules.time_text(float(job.left))], K.WARN))
+		_body.add_child(K.bar(prog, 1.0, K.GOOD, 300.0))
+		_body.add_child(K.button("Speed up with maths", func() -> void: (city.hud as HUD).speed_up(building), "Solve a problem: the time left is halved", K.BTN_GREEN))
+	if building.store_cap > 0.0:
+		_body.add_child(K.stat_row("Takings", "%s / %s" % [City.fmt_money(building.stored), City.fmt_money(building.store_cap)], K.GOOD))
+		if building.stored >= 1.0:
+			_body.add_child(K.button("Collect %s" % City.fmt_money(building.stored), func() -> void:
+				var got := city.economy.collect(building)
+				if got > 0.0:
+					Sound.play("money")
+					city.notify("Collected %s" % City.fmt_money(got), "good")
+				else:
+					city.notify("The vaults are full! Upgrade the Town Hall or build a Treasury.", "error")
+				refresh(), "", K.BTN_YELLOW))
 	var st := building.state
 	var ok := st == Building.State.OPERATING
 	if ok:
@@ -80,7 +105,7 @@ func refresh() -> void:
 		_body.add_child(K.label(_fix_hint(st), 14, K.WARN, true))
 	_body.add_child(K.label(d.description, 14, K.TEXT, true))
 	_body.add_child(HSeparator.new())
-	var lvl := float(building.level)
+	var lvl := building.power()
 	if not d.is_road():
 		_body.add_child(K.stat_row("Size", "%d x %d cells" % [building.area().x, building.area().y]))
 	_body.add_child(K.stat_row("Upkeep", "free (private)" if building.private else "%s / month" % City.fmt_money(d.maintenance * lvl)))
@@ -129,11 +154,11 @@ func refresh() -> void:
 	var row := K.hbox(8)
 	var up := city.construction.upgrade_info(building)
 	if up.has("cost"):
-		var label := "Upgrade to %s" % (up.to as BuildingDef).display_name if up.has("to") else "Upgrade to level %d" % int(up.level)
-		var ub := K.button("%s (%s)" % [label, City.fmt_money(float(up.cost))], func() -> void:
+		var label := "Upgrade to level %d" % int(up.level)
+		var ub := K.button("%s · %s · %s" % [label, City.fmt_money(float(up.cost)), TownHallRules.time_text(float(up.time))], func() -> void:
 			(city.hud as HUD).foundation_check(building)
-			refresh(), "Solve the foundation check to build it (and get 15% back)", K.BTN_GREEN)
-		ub.disabled = not city.economy.can_afford(float(up.cost))
+			refresh(), "Solve the foundation check: a builder starts the upgrade (and you get 15% back)", K.BTN_GREEN)
+		ub.disabled = not city.economy.can_afford(float(up.cost)) or city.builders.free_count() <= 0
 		row.add_child(ub)
 	else:
 		var l := K.label(String(up.error), 13, K.MUTED, true)

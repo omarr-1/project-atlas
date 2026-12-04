@@ -58,7 +58,7 @@ func daily() -> void:
 	points_per_day = BASE_POINTS
 	for b: Building in city.buildings.buildings.values():
 		if b.def.research > 0.0 and b.state == Building.State.OPERATING:
-			points_per_day += b.def.research * b.level * city.population.staffing_of(b)
+			points_per_day += b.def.research * b.power() * city.population.staffing_of(b)
 	points_per_day *= city.mods.mult("research")
 	if current != &"":
 		add_points(points_per_day)

@@ -50,7 +50,7 @@ func daily() -> void:
 		var c := (Vector2(b.origin - _o) + Vector2(b.area()) * 0.5) / BLOCK
 		if b.def.pollution > 0.0:
 			var working := b.state == Building.State.OPERATING
-			var p := b.def.pollution * b.level * (1.0 if working else 0.15)
+			var p := b.def.pollution * b.power() * (1.0 if working else 0.15)
 			if b.def.category == BuildingDef.Category.INDUSTRIAL or b.def.category == BuildingDef.Category.UTILITIES:
 				p *= pmod
 			industrial_pollution += p
@@ -74,7 +74,7 @@ func daily() -> void:
 		if b.def.housing <= 0:
 			continue
 		var idx := _index((Vector2(b.origin - _o) + Vector2(b.area()) * 0.5) / BLOCK)
-		var w := float(b.def.housing * b.level)
+		var w := float(b.def.housing) * b.power()
 		hp += pollution[idx] * w
 		hg += green[idx] * w
 		hw += w

@@ -127,7 +127,8 @@ func _close_tray() -> void:
 
 
 func _card(d: BuildingDef) -> Control:
-	var locked := not city.is_available(d) or city.culture.wonder_problem(d) != ""
+	var at_limit := city.count_problem(d) != ""
+	var locked := not city.is_available(d) or city.culture.wonder_problem(d) != "" or at_limit
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(176, 146)
 	b.focus_mode = Control.FOCUS_NONE
@@ -154,7 +155,14 @@ func _card(d: BuildingDef) -> Control:
 	v.add_child(name)
 	v.add_child(K.mono("%s  %dx%d" % [City.fmt_money(d.build_cost), d.footprint.x, d.footprint.y], 14, K.ACCENT if not locked else K.MUTED))
 	v.add_child(K.label(_short_stats(d), 13, K.MUTED, true))
-	if locked:
+	var limit := TownHallRules.max_count(d, city.town_hall_level())
+	var bt := TownHallRules.build_time(d)
+	if limit >= 0 or bt > 0.0:
+		v.add_child(K.mono("%s%s" % ["built %d/%d" % [city.buildings.count(d.id), limit] if limit >= 0 else "",
+			("   ⏱ " + TownHallRules.time_text(bt)) if bt > 0.0 and d.build_days <= 0 else ""], 12, K.MUTED))
+	if at_limit and city.is_available(d):
+		v.add_child(K.label("LIMIT REACHED · UPGRADE THE TOWN HALL", 12, K.BAD, true))
+	elif locked:
 		var why := city.lock_reason(d)
 		if why == "":
 			why = city.culture.wonder_problem(d)

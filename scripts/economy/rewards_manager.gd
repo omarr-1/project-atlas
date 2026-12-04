@@ -60,14 +60,14 @@ func daily() -> void:
 			if b.def.category not in [BuildingDef.Category.COMMERCIAL, BuildingDef.Category.INDUSTRIAL, BuildingDef.Category.TECH]:
 				continue
 			if _rng.randf() < COIN_CHANCE:
-				var amount := 10.0 * roundf((40.0 + b.def.jobs * b.level * 3.0 * city.population.productivity_of(b)) / 10.0)
+				var amount := 10.0 * roundf((40.0 + b.def.jobs * b.power() * 3.0 * city.population.productivity_of(b)) / 10.0)
 				coins[b.uid] = amount
 	# A brain teaser every few weeks.
 	if teaser_uid >= 0 and not city.buildings.buildings.has(teaser_uid):
 		teaser_uid = -1
 	if teaser_uid < 0 and day >= _next_teaser and city.population.population >= 20:
 		var candidates: Array = city.buildings.buildings.values().filter(func(b: Building) -> bool:
-			return not b.def.is_road() and b.construction_left <= 0)
+			return not b.def.is_road() and not b.under_construction())
 		if not candidates.is_empty():
 			teaser_uid = (candidates[_rng.randi() % candidates.size()] as Building).uid
 			city.notify("A brain teaser appeared over the city! Look for the blue ? bubble.", "info")
@@ -80,7 +80,7 @@ func collect_coin(uid: int) -> float:
 	var amount: float = coins[uid]
 	coins.erase(uid)
 	city.economy.earn(amount, "other")
-	Sound.play("money")
+	pass
 	changed.emit()
 	return amount
 
@@ -93,6 +93,8 @@ func teaser_reward(lv: int) -> float:
 
 ## Records an answer; returns the streak multiplier for the reward (1.0 or 1.25).
 func record(ok: bool) -> float:
+	if ok and city:
+		city.xp.add(5, "maths")
 	answered += 1
 	if ok:
 		correct += 1

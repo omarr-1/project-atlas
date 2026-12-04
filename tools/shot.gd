@@ -247,6 +247,52 @@ func _ready() -> void:
 		await _save(out.replace(".png", "_wide.png"))
 		get_tree().quit()
 		return
+	if mode == "clash":
+		Game.tutorial_done = true
+		city.clock.set_speed(1)
+		var bm := city.buildings
+		var th: Building = null
+		var homes: Array[Building] = []
+		for x in bm.buildings.values():
+			var xb := x as Building
+			if xb.def.id == &"town_hall":
+				th = xb
+			elif xb.def.category == BuildingDef.Category.RESIDENTIAL:
+				homes.append(xb)
+		# Level showcase on the starting houses: 3, 5, 7, 9.
+		var lv := [3, 5, 7, 9, 2, 4]
+		for i in mini(homes.size(), lv.size()):
+			homes[i].level = lv[i]
+			homes[i]._rebuild_model()
+		# A shop full of coins, a builder upgrading the Town Hall, another building a shop.
+		var shop := Catalog.get_building(&"corner_shop")
+		var spot := Vector2i(-1, -1)
+		for y in range(44, 54):
+			for x in range(36, 46):
+				if spot.x < 0 and city.construction.placement_problem(shop, Vector2i(x, y), 0) == "":
+					spot = Vector2i(x, y)
+		var full := bm.place(shop, spot, 0, false, true)
+		full.store_cap = 400.0
+		full.stored = 400.0
+		city.construction.upgrade(th)
+		var spot2 := Vector2i(-1, -1)
+		for y in range(44, 54):
+			for x in range(36, 46):
+				if spot2.x < 0 and city.construction.placement_problem(shop, Vector2i(x, y), 0) == "":
+					spot2 = Vector2i(x, y)
+		var nb := bm.place(shop, spot2, 0, false)
+		city.builders.start_build(nb)
+		city.builders.advance(14.0)
+		city.hud.bubbles._dirty = true
+		city.camera_rig.focus(th.global_position + Vector3(-12, 0, 6), 62.0, true)
+		await _wait(1.5)
+		await _save(out)
+		# Finish the Town Hall upgrade: confetti.
+		city.builders.finish_all()
+		await _wait(0.5)
+		await _save(out.replace(".png", "_done.png"))
+		get_tree().quit()
+		return
 	if mode == "newcity":
 		# What a new player sees: story card, then the guided steps with the arrow.
 		city.clock.set_speed(1)

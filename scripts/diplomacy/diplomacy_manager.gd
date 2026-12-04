@@ -179,9 +179,9 @@ func player_defense() -> float:
 		if b.state != Building.State.OPERATING:
 			continue
 		if b.def.service == &"defense":
-			d += b.def.capacity * b.level * (0.4 + 0.6 * city.population.staffing_of(b))
+			d += b.def.capacity * b.power() * (0.4 + 0.6 * city.population.staffing_of(b))
 		elif b.def.service == &"safety":
-			d += 3.0 * b.level
+			d += 3.0 * b.power()
 	return d * city.mods.mult("defense")
 
 

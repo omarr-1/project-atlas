@@ -1,4 +1,4 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=32 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/city.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/core/sim_clock.gd" id="2"]
@@ -24,6 +24,8 @@
 [ext_resource type="Script" path="res://scripts/infrastructure/traffic_manager.gd" id="22"]
 [ext_resource type="Script" path="res://scripts/environment/day_night.gd" id="23"]
 [ext_resource type="Script" path="res://scripts/economy/rewards_manager.gd" id="24"]
+[ext_resource type="Script" path="res://scripts/economy/builder_manager.gd" id="25"]
+[ext_resource type="Script" path="res://scripts/economy/mayor_xp.gd" id="26"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.32, 0.5, 0.78, 1)
@@ -138,6 +140,12 @@ script = ExtResource("22")
 
 [node name="Rewards" type="Node" parent="Systems"]
 script = ExtResource("24")
+
+[node name="Builders" type="Node" parent="Systems"]
+script = ExtResource("25")
+
+[node name="Xp" type="Node" parent="Systems"]
+script = ExtResource("26")
 
 [node name="Npcs" type="Node" parent="Systems"]
 script = ExtResource("21")

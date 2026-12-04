@@ -216,14 +216,76 @@ func test_city() -> void:
 	print("-- upgrade")
 	# --- Upgrade
 	var apt := bm.place(Catalog.get_building(&"pocket_park"), Vector2i(30, 44), 0, false)
-	check(city.construction.upgrade_info(apt).has("error"), "parks don't upgrade")
+	var park_up := city.construction.upgrade_info(apt)
+	check(park_up.has("cost") and float(park_up.time) > 0.0, "every building can level up (cost + builder time)")
 	var lvl_pump: Building
 	for x in bm.buildings.values():
 		if (x as Building).def.id == &"water_pump":
 			lvl_pump = x
-	check(city.construction.upgrade(lvl_pump) == "" and lvl_pump.level == 2, "utility upgraded to level 2")
+	print("-- clash progression")
+	city.builders.finish_all()
+	check(city.town_hall_level() == 1, "new city starts at Town Hall 1")
+	check(city.builders.total() == BuilderManager.FREE_BUILDERS and city.builders.free_count() == 2, "two free builders")
+	check(city.construction.upgrade(lvl_pump) == "" and lvl_pump.level == 1 and lvl_pump.job_kind == "upgrade", "upgrade starts a builder job")
+	check(city.builders.free_count() == 1, "the builder is busy")
+	check(city.construction.upgrade_info(lvl_pump).has("error"), "can't upgrade twice at once")
+	var c_xp0 := city.xp.level * 100000 + city.xp.xp
+	city.builders.advance(9999.0)
+	check(lvl_pump.level == 2 and lvl_pump.job_kind == "" and city.builders.free_count() == 2, "timer finishes: level 2, builder free")
+	check(city.xp.level * 100000 + city.xp.xp > c_xp0, "upgrades give mayor XP")
+	lvl_pump.level = TownHallRules.max_level(lvl_pump.def, 1)
+	check(String(city.construction.upgrade_info(lvl_pump).get("error", "")).contains("Town Hall"), "max level is set by the Town Hall")
+	# Speed-up halves the time.
+	check(city.construction.upgrade(apt) == "", "second job")
+	var c_left0 := float(city.builders.job_of(apt).left)
+	city.builders.speed_up(apt)
+	var c_j := city.builders.job_of(apt)
+	check(c_j.is_empty() or absf(float(c_j.left) - c_left0 * 0.5) < 0.01, "maths speed-up halves the time")
+	# Busy builders block new buildings.
+	var c_shop := Catalog.get_building(&"corner_shop")
+	for c_b: Building in [lvl_pump, apt]:
+		if city.builders.free_count() > 0 and city.builders.job_of(c_b).is_empty():
+			city.builders.start_upgrade(c_b)
+	check(city.builders.free_count() == 0, "both builders busy")
+	var c_spot := Vector2i(-1, -1)
+	for y in range(36, 60):
+		for x in range(30, 60):
+			if c_spot.x < 0 and bm.check_placement(c_shop, Vector2i(x, y), 0) == "":
+				c_spot = Vector2i(x, y)
+	check(city.construction.placement_problem(c_shop, c_spot, 0).contains("builders"), "no free builder, no new building")
+	city.builders.finish_all()
+	# Unlocks and limits follow the Town Hall.
+	var c_lab := Catalog.get_building(&"research_lab")
+	check(not city.is_available(c_lab) and city.lock_reason(c_lab).contains("Town Hall"), "big buildings need a higher Town Hall")
+	check(TownHallRules.max_count(c_shop, 1) < TownHallRules.max_count(c_shop, 5), "Town Hall raises building limits")
+	var th_b: Building
+	for x in bm.buildings.values():
+		if (x as Building).def.id == &"town_hall":
+			th_b = x
+	th_b.level = 5
+	check(city.town_hall_level() == 5 and city.is_available(Catalog.get_building(&"clinic")), "Town Hall 5 unlocks more")
+	# Takings pile up in shops and are tapped.
+	var tshop := bm.place(c_shop, c_spot, 0, false, true)
+	tshop.state = Building.State.OPERATING
+	city.population.staff[tshop.uid] = 1.0
+	var c_biz := city.economy.business_income()
+	check(c_biz.has(tshop.uid), "shops earn takings")
+	tshop.stored = 0.0
+	city.economy.daily()
+	check(tshop.stored > 0.0 and tshop.store_cap > tshop.stored, "takings wait in the building")
+	var c_m0 := city.economy.money
+	var c_got := city.economy.collect(tshop)
+	check(c_got > 0.0 and is_equal_approx(city.economy.money, c_m0 + c_got) and tshop.stored == 0.0, "tap to collect")
+	tshop.stored = 500.0
+	city.economy.money = city.economy.money_cap()
+	check(city.economy.collect(tshop) == 0.0 and tshop.stored == 500.0, "full vaults can't take more")
+	var c_cap0 := city.economy.money_cap()
+	var trz := bm.place(Catalog.get_building(&"treasury"), Vector2i(-20, 20), 0, false, true)
+	check(trz != null and city.economy.money_cap() > c_cap0, "a Treasury raises the money cap")
+	city.economy.money = 100000
 	print("-- wonders")
 	city.population.peak_population = 5000
+	th_b.level = 8
 	var pyr := Catalog.get_building(&"great_pyramid")
 	check(pyr.category == BuildingDef.Category.WONDERS and pyr.build_days > 0, "pyramid is a timed wonder")
 	var spot := Vector2i(-1, -1)
@@ -477,6 +539,23 @@ func test_city() -> void:
 	check(city.commute.access_factor(hb) >= 0.0, "commute works on negative cells")
 	print("-- save")
 	# --- Save / load round trip
+	# Clash state: a builder job in progress, coins waiting, mayor XP.
+	var sv_shop: Building = null
+	var sv_job: Building = null
+	for x in bm.buildings.values():
+		var xb := x as Building
+		if sv_shop == null and xb.def.category == BuildingDef.Category.COMMERCIAL:
+			sv_shop = xb
+		if sv_job == null and xb.def.id == &"water_pump":
+			sv_job = xb
+	sv_shop.stored = 321.0
+	city.builders.finish_all()
+	city.builders.start_upgrade(sv_job)
+	city.builders.advance(1.0)
+	var sv_left := float(city.builders.job_of(sv_job).left)
+	var sv_level := sv_job.level
+	var sv_xp := [city.xp.level, city.xp.xp]
+	var sv_th := city.town_hall_level()
 	var data := city.serialize()
 	var city_save_coins: int = (data.rewards.coins as Dictionary).size()
 	data["version"] = SaveManager.VERSION
@@ -513,6 +592,17 @@ func test_city() -> void:
 	check(is_equal_approx(c2.daynight.time_of_day, 8.0 / 24.0), "time of day saved")
 	print("    rewards: ", c2.rewards.answered, "/", answered_keep, " coins ", c2.rewards.coins.size(), "/", coins_keep, " saved ", city_save_coins)
 	check(c2.rewards.answered == answered_keep and c2.rewards.coins.size() == coins_keep, "maths score and coins are saved")
+	var j2: Dictionary = c2.builders.jobs[0] if c2.builders.jobs.size() == 1 else {}
+	check(not j2.is_empty() and absf(float(j2.left) - sv_left) < 0.01, "builder jobs are saved")
+	var jb: Building = c2.buildings.buildings.get(int(j2.get("uid", -1)))
+	check(jb != null and jb.def.id == &"water_pump" and jb.level == sv_level and jb.job_kind == "upgrade", "the job stays on its building")
+	var stored_ok := false
+	for x in c2.buildings.buildings.values():
+		if is_equal_approx((x as Building).stored, 321.0):
+			stored_ok = true
+	check(stored_ok, "coins waiting in buildings are saved")
+	check(c2.xp.level == sv_xp[0] and c2.xp.xp == sv_xp[1], "mayor XP is saved")
+	check(c2.town_hall_level() == sv_th, "Town Hall level is saved")
 	var bad := {"game": "OTHER"}
 	check(SaveManager.validate(bad) != "", "invalid save rejected")
 	c2.queue_free()

@@ -44,10 +44,10 @@ func count_capacity() -> void:
 	jobs_by_category = {}
 	var job_mult := city.mods.mult("jobs")
 	for b: Building in city.buildings.buildings.values():
-		if not city.infrastructure.has_access(b) or b.construction_left > 0:
+		if not city.infrastructure.has_access(b) or b.under_construction():
 			continue
-		housing += b.def.housing * b.level
-		var j := int(b.def.jobs * b.level * job_mult)
+		housing += b.def.housing * b.power()
+		var j := int(b.def.jobs * b.power() * job_mult)
 		jobs += j
 		var cat := String(BuildingDef.CATEGORY_NAMES[b.def.category])
 		jobs_by_category[cat] = int(jobs_by_category.get(cat, 0)) + j
@@ -71,7 +71,7 @@ func _assign_workers(job_mult: float) -> void:
 		return pa < pb if pa != pb else a.uid < b.uid)
 	var left := workforce
 	for b: Building in list:
-		var need := b.def.jobs * b.level * job_mult
+		var need := b.def.jobs * b.power() * job_mult
 		var got := minf(need, left)
 		left -= got
 		staff[b.uid] = got / need if need > 0 else 1.0
@@ -123,7 +123,7 @@ func _compute_coverage() -> void:
 	for b: Building in city.buildings.buildings.values():
 		if b.def.housing <= 0:
 			continue
-		var h := float(b.def.housing * b.level)
+		var h := float(b.def.housing) * b.power()
 		total += h
 		var center := Vector2(b.origin) + Vector2(b.area()) * 0.5
 		for svc: String in covered:

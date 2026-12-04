@@ -44,6 +44,8 @@ var mods := Modifiers.new()
 @onready var commute: TrafficManager = $Systems/Commute
 ## Coin bubbles, brain teasers and the maths score.
 @onready var rewards: RewardsManager = $Systems/Rewards
+@onready var builders: BuilderManager = $Systems/Builders
+@onready var xp: MayorXP = $Systems/Xp
 @onready var hud: CanvasLayer = $HUD
 @onready var traffic: Traffic = $Traffic
 @onready var pedestrians: Pedestrians = $Pedestrians
@@ -57,7 +59,7 @@ func _ready() -> void:
 	var grid := CityGrid.new(MAP_SIZE, MAP_ORIGIN)
 	grid.districts.append(Progression.START_DISTRICT)
 	buildings.grid = grid
-	for sys: Node in [infrastructure, resources, population, environment, economy, zoning, research, events, progression, culture, diplomacy, npcs, commute, rewards]:
+	for sys: Node in [infrastructure, resources, population, environment, economy, zoning, research, events, progression, culture, diplomacy, npcs, commute, rewards, builders, xp]:
 		sys.call("setup", self)
 	if not save.is_empty():
 		progression.deserialize(save.get("progression", {}))
@@ -221,16 +223,41 @@ func notify(text: String, kind: String = "info") -> void:
 
 ## Is this building type available to build (research done and city big enough)?
 func is_available(def: BuildingDef) -> bool:
-	return research.is_done(def.requires_tech) and population.peak_population >= def.unlock_population
+	return research.is_done(def.requires_tech) and town_hall_level() >= TownHallRules.required(def)
 
 
 ## Why `def` is locked ("" = available).
 func lock_reason(def: BuildingDef) -> String:
+	var need := TownHallRules.required(def)
+	if town_hall_level() < need:
+		return "Needs Town Hall %d" % need
 	if not research.is_done(def.requires_tech):
 		var t: TechDef = Catalog.techs.get(def.requires_tech)
 		return "Research: %s" % (t.display_name if t else String(def.requires_tech))
-	if population.peak_population < def.unlock_population:
-		return "Needs %d citizens" % def.unlock_population
+	return ""
+
+
+var _th_uid := -1
+
+
+## The Town Hall's level (1 if there is none, e.g. while loading).
+func town_hall_level() -> int:
+	var b: Building = buildings.buildings.get(_th_uid)
+	if b == null or not is_instance_valid(b) or b.def.id != &"town_hall":
+		b = null
+		for x: Building in buildings.buildings.values():
+			if x.def.id == &"town_hall":
+				b = x
+				_th_uid = x.uid
+				break
+	return b.level if b else 1
+
+
+## "" or why another `def` can't be built (count limit of the Town Hall level).
+func count_problem(def: BuildingDef) -> String:
+	var limit := TownHallRules.max_count(def, town_hall_level())
+	if limit >= 0 and buildings.count(def.id) >= limit:
+		return "Limit reached (%d/%d). Upgrade the Town Hall for more." % [buildings.count(def.id), limit]
 	return ""
 
 
@@ -371,6 +398,7 @@ func serialize() -> Dictionary:
 		"culture": culture.serialize(), "diplomacy": diplomacy.serialize(), "npcs": npcs.serialize(),
 		"time_of_day": daynight.time_of_day, "rewards": rewards.serialize(),
 		"map_origin": [MAP_ORIGIN.x, MAP_ORIGIN.y],
+		"builders": builders.serialize(), "xp": xp.serialize(),
 		"camera": {"x": camera_rig.target.x, "z": camera_rig.target.z},
 	}
 
@@ -401,8 +429,9 @@ func _apply_save(d: Dictionary) -> void:
 			continue
 		var b := buildings.place(def, origin, rot, false, true)
 		uid_map[int(e.get("uid", -1))] = b.uid
-		b.level = clampi(int(e.get("level", 1)), 1, 5)
-		if def.is_road() and b.level >= 2:
+		b.level = clampi(int(e.get("level", 1)), 1, TownHallRules.MAX_LEVEL)
+		b.stored = float(e.get("stored", 0.0))
+		if b.level >= 2:
 			b._rebuild_model()
 		b.private = bool(e.get("private", false))
 		var cl := clampi(int(e.get("construction_left", 0)), 0, def.build_days)
@@ -421,6 +450,8 @@ func _apply_save(d: Dictionary) -> void:
 	npcs.deserialize(d.get("npcs", {}))
 	daynight.time_of_day = clampf(float(d.get("time_of_day", 0.32)), 0.0, 1.0)
 	rewards.deserialize(d.get("rewards", {}), uid_map)
+	builders.deserialize(d.get("builders", []), uid_map)
+	xp.deserialize(d.get("xp", {}))
 	if not d.has("map_origin"):
 		# Save from before the map was enlarged: stretch the highway to the new map edge.
 		var road := Catalog.get_building(&"road")

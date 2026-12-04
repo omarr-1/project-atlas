@@ -36,7 +36,7 @@ func daily() -> void:
 				_complete(b)
 			continue
 		if b.def.culture > 0.0 and (b.state == Building.State.OPERATING or not b.def.needs_road):
-			culture_rate += b.def.culture * b.level
+			culture_rate += b.def.culture * b.power()
 	culture_rate *= city.mods.mult("culture")
 	culture_total += culture_rate
 	tourism_rate = culture_rate * TOURISM_RATE * city.mods.mult("tourism")

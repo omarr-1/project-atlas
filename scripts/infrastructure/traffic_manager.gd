@@ -181,12 +181,12 @@ func _rebuild_network() -> void:
 	for b: Building in city.buildings.buildings.values():
 		if b.def.is_road() or not city.infrastructure.has_access(b):
 			continue
-		if b.def.housing > 0 and b.construction_left <= 0:
+		if b.def.housing > 0 and not b.under_construction():
 			homes.append(b)
-			housing += b.def.housing * b.level
+			housing += b.def.housing * b.power()
 		elif b.def.jobs > 0:
 			var c := _access_cell(b)
-			var jobs := b.def.jobs * b.level * maxf(pop.staffing_of(b), 0.0)
+			var jobs := b.def.jobs * b.power() * maxf(pop.staffing_of(b), 0.0)
 			if c >= 0 and jobs > 0.5:
 				_dests.append({"cell": c, "jobs": jobs})
 	# Group homes by the road cell they open onto.
@@ -195,7 +195,7 @@ func _rebuild_network() -> void:
 		var c := _access_cell(b)
 		if c < 0:
 			continue
-		var w := employed * (b.def.housing * b.level) / maxf(housing, 1.0)
+		var w := employed * (b.def.housing * b.power()) / maxf(housing, 1.0)
 		by_cell[c] = float(by_cell.get(c, 0.0)) + w
 	_origins.clear()
 	for c: int in by_cell:

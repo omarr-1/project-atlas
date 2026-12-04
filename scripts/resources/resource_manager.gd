@@ -57,7 +57,7 @@ func storable(id: StringName) -> bool:
 
 ## Output multiplier for a building (workers, research, events, inputs).
 func output_factor(b: Building) -> float:
-	var f := float(b.level)
+	var f := b.power()
 	if b.def.jobs > 0:
 		var st := city.population.productivity_of(b)
 		# Utilities are largely automated: half output even with nobody on shift.
@@ -68,7 +68,7 @@ func output_factor(b: Building) -> float:
 
 
 func _consumption(b: Building, id: String) -> float:
-	var amount: float = float(b.def.consumes.get(id, 0.0)) * b.level
+	var amount: float = float(b.def.consumes.get(id, 0.0)) * b.power()
 	amount *= city.mods.mult(id + "_consumption")
 	if id == "electricity" and b.def.category == BuildingDef.Category.INDUSTRIAL:
 		amount *= city.mods.mult("industrial_power")
@@ -105,7 +105,7 @@ func daily() -> void:
 		if b.def.is_road():
 			b.state = Building.State.OPERATING
 			continue
-		if b.construction_left > 0:
+		if b.under_construction():
 			b.state = Building.State.CONSTRUCTION
 			continue
 		if not city.infrastructure.has_access(b):
@@ -154,11 +154,11 @@ func daily() -> void:
 		s.shortage = clampf(1.0 - s.served / s.demand, 0.0, 1.0) if s.demand > 0.0 else 0.0
 	for b in active:
 		if b.def.category == BuildingDef.Category.RESIDENTIAL:
-			res_housing += b.def.housing * b.level
+			res_housing += b.def.housing * b.power()
 			if b.state == Building.State.NO_POWER:
-				res_no_power += b.def.housing * b.level
+				res_no_power += b.def.housing * b.power()
 			elif b.state == Building.State.NO_WATER:
-				res_no_water += b.def.housing * b.level
+				res_no_water += b.def.housing * b.power()
 	homes_without_power = res_no_power / maxf(res_housing, 1.0)
 	homes_without_water = res_no_water / maxf(res_housing, 1.0)
 	# 4. Stored resources: inputs first (materials), then factories make goods, then goods & food.

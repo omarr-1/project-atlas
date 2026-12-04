@@ -12,6 +12,10 @@ var _money_rate: Label
 var _pop: Label
 var _happy: Label
 var _refresh_queued := false
+var _builders: Label
+var _xp_level: Label
+var _xp_bar: ProgressBar
+var _xp_star: Control
 var _supplies: Label
 var _supplies_box: Control
 var _layers_box: Control
@@ -101,10 +105,14 @@ func foundation_check(b: Building) -> void:
 	if not city.economy.can_afford(cost):
 		city.notify("Not enough money for this upgrade (%s)" % City.fmt_money(cost), "error")
 		return
+	if city.builders.free_count() <= 0:
+		city.notify("All builders are busy. Tap a timer to speed it up, or build a Builder's Hut.", "error")
+		return
 	var p := city.rewards.new_problem(b.def.display_name, b.level)
 	dialogs.show_math(p, {
 		"title": "Foundation check", "color": K.BTN_ORANGE,
-		"intro": "Before the %s can grow, the engineers need your help. Right answer: upgrade for %s and %d%% back!" % [b.def.display_name, City.fmt_money(cost), roundi(RewardsManager.FOUNDATION_REFUND * 100)],
+		"intro": "Level %d %s: %s, %s of builder work. Get the foundation right and get %d%% back!" % [int(info.level), b.def.display_name,
+			City.fmt_money(cost), TownHallRules.time_text(float(info.time)), roundi(RewardsManager.FOUNDATION_REFUND * 100)],
 		"on_answer": func(ok: bool) -> String:
 			var mult := city.rewards.record(ok)
 			if not ok:
@@ -114,9 +122,28 @@ func foundation_check(b: Building) -> void:
 				return why
 			var back := roundf(cost * RewardsManager.FOUNDATION_REFUND * mult)
 			city.economy.earn(back, "other")
-			return "Upgrade built! Perfect foundation: %s back%s." % [City.fmt_money(back), " (streak bonus!)" if mult > 1.0 else "",
-				],
+			return "A builder is on it! Perfect foundation: %s back%s. Tap the timer to speed it up." % [City.fmt_money(back),
+				" (streak bonus!)" if mult > 1.0 else ""],
 		"on_retry": func() -> void: foundation_check(b)})
+
+
+## The builder timer: a maths problem that halves the time left.
+func speed_up(b: Building) -> void:
+	if b == null or not is_instance_valid(b) or city.builders.job_of(b).is_empty():
+		return
+	var p := city.rewards.new_problem(b.def.display_name, b.level)
+	var left := float(city.builders.job_of(b).left)
+	dialogs.show_math(p, {
+		"title": "Speed it up!", "color": K.BTN_GREEN,
+		"intro": "The builders need a quick calculation. Right answer: %s left becomes %s!" % [
+			TownHallRules.time_text(left), TownHallRules.time_text(left * 0.5 if left >= 15.0 else 0.0)],
+		"on_answer": func(ok: bool) -> String:
+			city.rewards.record(ok)
+			if not ok:
+				return "Not quite. The builders keep working at normal speed."
+			var saved := city.builders.speed_up(b)
+			return "Great work! You saved %s." % TownHallRules.time_text(saved),
+		"on_retry": func() -> void: speed_up(b)})
 
 
 ## The "?" bubble: an optional maths problem with a cash reward.
@@ -159,11 +186,32 @@ func _build_top_bar() -> void:
 	badge.add_theme_stylebox_override("panel", bsb)
 	var bh := K.hbox(8)
 	badge.add_child(bh)
-	bh.add_child(GameIcon.new("star", 34))
+	# Mayor level: a star with the level number, XP bar under the name.
+	var star := Control.new()
+	star.custom_minimum_size = Vector2(38, 38)
+	star.add_child(GameIcon.new("star", 38))
+	_xp_level = K.outlined(K.title("1", 15), 5)
+	_xp_level.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_xp_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_xp_level.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	star.add_child(_xp_level)
+	star.tooltip_text = "Mayor level"
+	_xp_star = star
+	bh.add_child(star)
 	var bv := K.vbox(-2)
 	bv.add_child(K.outlined(K.title(city.city_name, 17), 6))
 	_date = K.outlined(K.label("", 14), 5)
 	bv.add_child(_date)
+	_xp_bar = ProgressBar.new()
+	_xp_bar.show_percentage = false
+	_xp_bar.custom_minimum_size = Vector2(130, 7)
+	_xp_bar.max_value = 1.0
+	var bg := K.box(Color(0.1, 0.1, 0.2, 0.6), 3)
+	var fg := K.box(Color(0.55, 0.9, 1.0), 3)
+	_xp_bar.add_theme_stylebox_override("background", bg)
+	_xp_bar.add_theme_stylebox_override("fill", fg)
+	bv.add_child(_xp_bar)
+	city.xp.changed.connect(_refresh_xp)
 	bh.add_child(bv)
 	left.add_child(badge)
 	var speeds := ["", "", "", ""]
@@ -195,6 +243,15 @@ func _build_top_bar() -> void:
 	# One "Supplies" meter instead of power / water / food: the share of needs that is met.
 	_supplies = _pill(right, "crate", 108, "Supplies: power, water and food.", func() -> void: dashboard.open_page("Resources"))
 	_supplies_box = _supplies.get_parent()
+	# Builders: free / total (Clash-style). Click: look at the next building being worked on.
+	_builders = _pill(right, "hammer", 84, "Builders: free / total. Each build or upgrade needs one.", func() -> void:
+		if not city.builders.jobs.is_empty():
+			var b: Building = city.buildings.buildings.get(int(city.builders.jobs[0].uid))
+			if b:
+				city.camera_rig.focus(b.global_position, -1.0, false)
+		else:
+			city.notify("All builders are free. Build or upgrade something!", "info"))
+	city.builders.jobs_changed.connect(func() -> void: _refresh_builders())
 	var gap := Control.new()
 	gap.custom_minimum_size.x = 6
 	right.add_child(gap)
@@ -206,6 +263,23 @@ func _build_top_bar() -> void:
 	mb.custom_minimum_size.y = 46
 	K.with_icon(mb, "menuGrid", 18)
 	right.add_child(mb)
+
+
+func _refresh_builders() -> void:
+	if _builders == null:
+		return
+	var f := city.builders.free_count()
+	_builders.text = "%d/%d" % [f, city.builders.total()]
+	_builders.add_theme_color_override("font_color", PILL_GOOD if f > 0 else PILL_WARN)
+
+
+func _refresh_xp() -> void:
+	if _xp_level == null:
+		return
+	_xp_level.text = str(city.xp.level)
+	_xp_bar.value = city.xp.progress()
+	_xp_star.tooltip_text = "Mayor level %d · %d / %d XP to the next level.\nBuild, upgrade, collect and solve maths to earn XP." % [
+		city.xp.level, city.xp.xp, MayorXP.needed(city.xp.level)]
 
 
 ## How well power, water and food needs are met (0..1, the worst of the three) + a summary.
@@ -265,6 +339,13 @@ func refresh() -> void:
 	if _happy_icon:
 		_happy_icon.mood = p.satisfaction / 100.0
 		_happy_icon.queue_redraw()
+	_refresh_builders()
+	_refresh_xp()
+	var cap := city.economy.money_cap()
+	_money.get_parent().tooltip_text = "Money: %s of %s the vaults can hold.\nTown Hall level and Treasuries raise the limit. Click for the finance dashboard." % [
+		City.fmt_money(city.economy.money), City.fmt_money(cap)]
+	if city.economy.money >= cap * 0.98:
+		_money.add_theme_color_override("font_color", PILL_WARN)
 	var sup := supplies()
 	_supplies.text = "%d%%" % roundi(float(sup.level) * 100.0)
 	_supplies.add_theme_color_override("font_color", PILL_GOOD if float(sup.level) >= 0.99 else (PILL_WARN if float(sup.level) >= 0.8 else PILL_BAD))

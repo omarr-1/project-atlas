@@ -13,10 +13,11 @@ const K := preload("res://scripts/ui/ui_kit.gd")
 ## Intro cards: title, text, big icon (GameIcon kind or "@" + Kenney icon), banner colour.
 const CARDS := [
 	["Welcome, Mayor!", "You are the new mayor of a tiny town by the river. Your mission: grow it into a great city that people love to live in.", "star", Color(0.95, 0.6, 0.15)],
-	["Build your city", "Place HOMES so citizens can move in, and BUSINESS buildings for jobs and money. Every building needs a ROAD.", "@home", Color(0.35, 0.7, 0.3)],
-	["Keep it running", "Homes and shops need power, water and food. The SUPPLIES meter at the top shows how much is covered. Keep it at 100%!", "crate", Color(0.95, 0.72, 0.12)],
-	["Happy citizens", "Schools, clinics and parks make people happy. Happy cities grow faster and pay more taxes.", "smile", Color(0.45, 0.5, 0.95)],
-	["Maths makes it stronger", "To upgrade a building you solve a quick maths problem: the foundation check. Tap ? bubbles for brain teasers and coins for bonus money.", "coin", Color(0.6, 0.4, 0.85)],
+	["Build your city", "Place HOMES and BUSINESS buildings next to a ROAD. Your BUILDERS need a little time for each one: watch the timer over the building.", "@home", Color(0.35, 0.7, 0.3)],
+	["Collect your coins", "Shops, factories and tech buildings fill up with coins. Tap the gold coin bubbles to collect them! Your vaults only hold so much: Treasuries hold more.", "coin", Color(0.95, 0.72, 0.12)],
+	["The Town Hall rules", "Your Town Hall's level decides what you can build, how many of each, and how high every building can level up. Upgrade it to unlock the next tier!", "@trophy", Color(0.45, 0.5, 0.95)],
+	["Maths makes you faster", "Every upgrade starts with a maths problem: the foundation check. Tap a builder's timer and solve another to halve the time left!", "hammer", Color(0.6, 0.4, 0.85)],
+	["Keep it running", "Homes and shops need power, water and food. Keep the SUPPLIES meter at 100% so everything works and happy citizens earn you more.", "crate", Color(0.3, 0.7, 0.75)],
 	["Rivals are watching", "When your city grows, three rival cities notice you. Trade with them, race them to build wonders, and defend your town.", "@trophy", Color(0.85, 0.3, 0.25)],
 ]
 
@@ -198,7 +199,7 @@ func _define_steps() -> void:
 			"target": func() -> Control: return bm._tool_buttons.get(T.ROAD),
 			"start": func() -> void: _snap.roads = city.buildings.count(&"road"),
 			"done": func() -> bool: return city.buildings.count(&"road") >= int(_snap.roads) + 3},
-		{"title": "Build a home", "text": "Tap HOMES and pick the Family House. Tap next to your road to place it (press R to turn it). New citizens will move in.",
+		{"title": "Build a home", "text": "Tap HOMES and pick the Family House. Tap next to your road to place it (press R to turn it). A builder gets to work: see the timer? When it is done, citizens move in.",
 			"target": func() -> Control: return bm._tab_buttons.get("Homes"),
 			"start": func() -> void: _snap.homes = _built(BuildingDef.Category.RESIDENTIAL),
 			"done": func() -> bool: return _built(BuildingDef.Category.RESIDENTIAL) > int(_snap.homes)},
@@ -210,14 +211,14 @@ func _define_steps() -> void:
 			"target": func() -> Control: return bm._tab_buttons.get("Supplies"),
 			"start": func() -> void: _snap.util = _built(BuildingDef.Category.UTILITIES),
 			"done": func() -> bool: return _built(BuildingDef.Category.UTILITIES) > int(_snap.util)},
-		{"title": "Upgrade with maths", "text": "See the green arrow above the Town Hall? Tap it, then solve the foundation check to upgrade. The right answer even gives you money back!",
+		{"title": "Upgrade with maths", "text": "See the green arrow above the Town Hall? Tap it and solve the foundation check: a builder starts the upgrade. Then tap the timer and solve one more to halve the time!",
 			"target": func() -> Control: return _town_hall_bubble(),
 			"start": func() -> void: _snap.answered = city.rewards.answered,
 			"done": func() -> bool: return city.rewards.answered > int(_snap.answered)},
 		{"title": "Speed up time", "text": "The green buttons at the top left pause and speed up time (or press Space, 1, 2, 3). Tap FAST to watch your town grow.",
 			"target": func() -> Control: return hud._speed_buttons[2] if hud._speed_buttons.size() > 2 else null,
 			"done": func() -> bool: return city.clock.speed >= 2},
-		{"title": "You're ready!", "text": "Follow the GOAL at the top left to earn rewards. Keep SUPPLIES at 100%, people happy and the money positive.\n\nGood luck, Mayor!",
+		{"title": "You're ready!", "text": "Tap gold coins over your shops to collect money, keep your builders busy and level up the Town Hall. Follow the GOAL at the top left for rewards.\n\nGood luck, Mayor!",
 			"done": Callable()},
 	]
 

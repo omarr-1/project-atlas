@@ -80,12 +80,12 @@ func income_rates() -> Dictionary:
 		if b.def.jobs <= 0 or b.state != Building.State.OPERATING:
 			continue
 		if b.def.category == BuildingDef.Category.COMMERCIAL:
-			com_workers += b.def.jobs * b.level * pop.productivity_of(b)
+			com_workers += b.def.jobs * b.power() * pop.productivity_of(b)
 		elif b.def.category == BuildingDef.Category.INDUSTRIAL:
-			ind_workers += b.def.jobs * b.level * pop.productivity_of(b)
+			ind_workers += b.def.jobs * b.power() * pop.productivity_of(b)
 		elif b.def.category == BuildingDef.Category.TECH:
 			# Tech pays well: taxed like offices, ×2.2 per worker (data centres even more per job).
-			tech_workers += b.def.jobs * b.level * pop.productivity_of(b) * (2.2 if b.def.jobs >= 15 else 4.0)
+			tech_workers += b.def.jobs * b.power() * pop.productivity_of(b) * (2.2 if b.def.jobs >= 15 else 4.0)
 	var shops := clampf(city.resources.goods_ratio * 0.6 + 0.4, 0.0, 1.0)
 	var com_tax_drag := clampf(1.0 - maxf(tax["commercial"] - 0.09, 0.0) * 3.0, 0.3, 1.0)
 	return {
@@ -100,18 +100,79 @@ func maintenance_rate() -> float:
 	for b: Building in city.buildings.buildings.values():
 		if b.private:
 			continue
-		var m := float(b.def.maintenance * b.level)
+		var m := float(b.def.maintenance) * b.power()
 		if b.def.is_road():
 			m *= city.mods.mult("road_maintenance")
 		total += m
 	return total * city.mods.mult("maintenance")
 
 
-## One day: 1/30 of the monthly rates, plus daily event costs.
+## Monthly income of each business ({uid: [amount, "commercial"/"industrial"]}), same rules
+## as income_rates(): it no longer arrives by itself, it piles up in the building to be tapped.
+func business_income() -> Dictionary:
+	var rates := income_rates()
+	var pop := city.population
+	var weights := {}
+	var sum := {"commercial": 0.0, "industrial": 0.0}
+	for b: Building in city.buildings.buildings.values():
+		if b.def.jobs <= 0 or b.state != Building.State.OPERATING or b.under_construction():
+			continue
+		var kind := ""
+		var w := 0.0
+		match b.def.category:
+			BuildingDef.Category.COMMERCIAL:
+				kind = "commercial"
+				w = b.def.jobs * b.power() * pop.productivity_of(b)
+			BuildingDef.Category.TECH:
+				kind = "commercial"
+				w = b.def.jobs * b.power() * pop.productivity_of(b) * (2.2 if b.def.jobs >= 15 else 4.0)
+			BuildingDef.Category.INDUSTRIAL:
+				kind = "industrial"
+				w = b.def.jobs * b.power() * pop.productivity_of(b)
+		if kind == "" or w <= 0.0:
+			continue
+		weights[b.uid] = [w, kind]
+		sum[kind] = float(sum[kind]) + w
+	var out := {}
+	for uid: int in weights:
+		var e: Array = weights[uid]
+		out[uid] = [float(rates[e[1]]) * float(e[0]) / maxf(float(sum[e[1]]), 0.001), e[1]]
+	return out
+
+
+## Most money the city can hold: the Town Hall's vault plus every Treasury.
+func money_cap() -> float:
+	var cap := 30000.0 + 30000.0 * city.town_hall_level()
+	for b: Building in city.buildings.buildings.values():
+		if b.def.id == &"treasury" and not b.under_construction():
+			cap += 25000.0 * b.power()
+	return cap
+
+
+## Taps a building's coins. Returns what went into the treasury (less if storage is full).
+func collect(b: Building) -> float:
+	var room := maxf(money_cap() - money, 0.0)
+	var take := minf(b.stored, room)
+	if take <= 0.0:
+		return 0.0
+	b.stored -= take
+	earn(take, "industrial" if b.def.category == BuildingDef.Category.INDUSTRIAL else "commercial")
+	city.xp.add(1 + int(take / 500.0), "collect")
+	return take
+
+
+## One day: residential tax arrives; businesses fill up with coins to collect; upkeep is paid.
 func daily() -> void:
 	var rates := income_rates()
-	for k: String in rates:
-		earn(float(rates[k]) / 30.0, k)
+	earn(float(rates.residential) / 30.0, "residential")
+	var biz := business_income()
+	for uid: int in biz:
+		var b: Building = city.buildings.buildings.get(uid)
+		if b == null:
+			continue
+		var per_day := float(biz[uid][0]) / 30.0
+		b.store_cap = maxf(per_day * 12.0, 100.0)   # about 12 days of takings fit
+		b.stored = minf(b.stored + per_day, b.store_cap)
 	spend(maintenance_rate() / 30.0, "maintenance", true)
 	var dc := city.mods.add("daily_cost")
 	if dc > 0.0:

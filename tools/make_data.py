@@ -180,6 +180,10 @@ b("water_pump", "Water Pump", "util", (1, 1), 1400, 14, "water_pump", (0.3, 0.6,
   consumes={"electricity": 4.0}, placement="water")
 b("water_tower", "Water Tower", "util", (1, 1), 900, 5, "water_tower", (0.75, 0.85, 0.95),
   "Stores water to smooth out demand peaks.", storage={"water": 300.0}, needs_road=False)
+b("builder_hut", "Builder's Hut", "util", (1, 1), 2500, 5, "workshop", (0.95, 0.6, 0.25),
+  "Home of one more builder: one more building or upgrade at the same time.", needs_road=False)
+b("treasury", "Treasury", "util", (2, 2), 3000, 15, "town_hall", (0.95, 0.82, 0.45),
+  "A strong vault: raises how much money your city can hold (more per level).", jobs=4)
 b("landfill", "Landfill", "util", (3, 3), 1800, 22, "landfill", (0.5, 0.45, 0.35),
   "Takes the city's waste. Smelly and a bit polluting.", jobs=8, service="waste", capacity=900, pollution=4.0)
 b("recycling_center", "Recycling Centre", "util", (2, 2), 4200, 40, "recycling", (0.3, 0.65, 0.45),

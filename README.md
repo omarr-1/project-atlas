@@ -73,6 +73,20 @@ Menu → Settings → **Graphics quality** and pick *Low* (no ambient occlusion,
 - Faster: roads and street lamps are drawn in batches, each car is one mesh, the far forest uses
   low-poly trees without shadows, and the daily simulation does less work.
 
+### Clash of Clans structure (build 16)
+- **Town Hall levels 1–8** decide what you can build, how many of each (e.g. "built 2/5"), and how high
+  buildings can level up (Town Hall level + 2, up to level 10). Upgrade the Town Hall to unlock the next tier.
+- **Builders**: you start with 2; each Builder's Hut adds one (max 5). Every new building and upgrade
+  takes a builder for a while (a timer over the building, in game time). Tap the timer and solve a maths
+  problem to halve the time left.
+- **Tap to collect**: shops, factories and tech buildings fill up with coins (about 12 days of takings).
+  Tap the gold bubble to collect. The vaults have a limit: the Town Hall and Treasuries raise it.
+- **The grind**: upgrade costs and times rise with each level; levels 3/5/7/9 add a flag, a gold border,
+  a glowing beacon and spinning gold stars; finishing a job sets off confetti. Every build, upgrade,
+  collection and right answer gives Mayor XP (the number in the star, top left).
+- Citizens, happiness, supplies and traffic still run in the background and decide how much each
+  building earns.
+
 ## Controls
 | Action | Keys |
 |---|---|

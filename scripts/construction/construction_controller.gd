@@ -351,11 +351,16 @@ func placement_problem(p_def: BuildingDef, origin: Vector2i, p_rot: int) -> Stri
 	var why := city.culture.wonder_problem(p_def)
 	if why != "":
 		return why
+	why = city.count_problem(p_def)
+	if why != "":
+		return why
 	why = city.buildings.check_placement(p_def, origin, p_rot)
 	if why != "":
 		return why
 	if not city.economy.can_afford(city.build_price(p_def)):
 		return "Not enough money"
+	if TownHallRules.build_time(p_def) > 0.0 and p_def.build_days <= 0 and city.builders.free_count() <= 0:
+		return "All builders are busy. Wait, speed one up with maths, or build a Builder's Hut."
 	return ""
 
 
@@ -423,6 +428,9 @@ func _build_here(cell: Vector2i) -> void:
 		return
 	var b := city.buildings.place(def, origin, rot)
 	if b:
+		# Wonders have their own long construction; everything else needs a builder for a while.
+		if def.build_days <= 0:
+			city.builders.start_build(b)
 		Sound.play("build")
 		_update_hover(cell, true)
 
@@ -639,21 +647,12 @@ func upgrade(b: Building) -> String:
 	var info := upgrade_info(b)
 	if info.has("error"):
 		return info.error
+	if city.builders.free_count() <= 0:
+		return "All builders are busy"
 	if not city.economy.spend(float(info.cost), "construction"):
 		return "Not enough money"
-	if info.has("to"):
-		var origin := b.origin
-		var r := b.rot
-		var was_private := b.private
-		city.buildings.demolish_for_upgrade(b.uid)
-		var nb := city.buildings.place(info.to, origin, r)
-		if nb:
-			nb.private = was_private
-			select_building(nb)
-	else:
-		b.level += 1
-		b.play_build_animation()
-		selection_changed.emit(b)
+	city.builders.start_upgrade(b)
+	selection_changed.emit(b)
 	Sound.play("build")
 	return ""
 
@@ -662,12 +661,15 @@ func upgrade(b: Building) -> String:
 func upgrade_info(b: Building) -> Dictionary:
 	if b == null or b.def.is_road():
 		return {"error": "Can't be upgraded"}
-	if b.def.upgrade_to != &"":
-		var to := Catalog.get_building(b.def.upgrade_to)
-		if to and to.footprint == b.def.footprint:
-			if not city.is_available(to):
-				return {"error": "Upgrade to %s — %s" % [to.display_name, city.lock_reason(to)]}
-			return {"cost": b.def.upgrade_cost if b.def.upgrade_cost > 0 else to.build_cost / 2, "to": to}
-	if b.def.category in [BuildingDef.Category.UTILITIES, BuildingDef.Category.SERVICES, BuildingDef.Category.INDUSTRIAL] and b.level < 3:
-		return {"cost": int(maxf(b.def.build_cost, 4000.0) * 0.6 * b.level), "level": b.level + 1}
-	return {"error": "Fully upgraded"}
+	if b.job_kind != "" or b.under_construction():
+		return {"error": "A builder is already working here"}
+	var th := city.town_hall_level()
+	var top := TownHallRules.max_level(b.def, th)
+	if b.level >= top:
+		if b.def.category == BuildingDef.Category.WONDERS:
+			return {"error": "Wonders are already perfect"}
+		if b.def.id == &"town_hall" or b.level >= TownHallRules.MAX_LEVEL:
+			return {"error": "Fully upgraded"}
+		return {"error": "Level %d needs Town Hall %d" % [b.level + 1, th + 1]}
+	return {"cost": TownHallRules.upgrade_cost(b.def, b.level), "level": b.level + 1,
+		"time": TownHallRules.upgrade_time(b.def, b.level)}
