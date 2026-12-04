@@ -41,7 +41,7 @@ func generate(p_grid: CityGrid, seed_value: int = 7) -> void:
 
 
 func _carve_river() -> void:
-	for y in grid.size.y:
+	for y in range(grid.origin.y, grid.origin.y + grid.size.y):
 		var xc := 60.0 + 3.5 * sin(y * 0.11) + 1.5 * sin(y * 0.037 + 1.0)
 		for x in range(floori(xc - 1.5), ceili(xc + 1.5)):
 			grid.set_type(Vector2i(x, y), CityGrid.CellType.WATER)
@@ -57,12 +57,12 @@ func _build_map_texture() -> void:
 func refresh_map_texture() -> void:
 	for y in grid.size.y:
 		for x in grid.size.x:
-			var c := Vector2i(x, y)
+			var c := Vector2i(x, y) + grid.origin
 			# Softened water mask (3x3 average) so river banks look curved, not blocky.
 			var w := 0.0
 			for dy in range(-1, 2):
 				for dx in range(-1, 2):
-					var n := Vector2i(clampi(x + dx, 0, grid.size.x - 1), clampi(y + dy, 0, grid.size.y - 1))
+					var n := Vector2i(clampi(x + dx, 0, grid.size.x - 1), clampi(y + dy, 0, grid.size.y - 1)) + grid.origin
 					w += (1.0 if grid.get_type(n) == CityGrid.CellType.WATER else 0.0) * (2.0 if dx == 0 and dy == 0 else 1.0)
 			w /= 10.0
 			var o := 1.0 if grid.is_owned(c) else 0.0
@@ -79,7 +79,7 @@ func refresh_map_texture() -> void:
 
 func _build_ground() -> void:
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(2400, 2400)
+	plane.size = Vector2(3200, 3200)
 	plane.subdivide_width = 4
 	plane.subdivide_depth = 4
 	_ground_mat = ShaderMaterial.new()
@@ -96,7 +96,7 @@ func _build_ground() -> void:
 
 func _build_water() -> void:
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(grid.size.x * CityGrid.CELL, 2400)
+	plane.size = Vector2(grid.size.x * CityGrid.CELL, 3200)
 	_water_mat = ShaderMaterial.new()
 	_water_mat.shader = WATER_SHADER
 	_water_mat.set_shader_parameter("map_linear", _map_tex_linear)
@@ -139,9 +139,9 @@ func set_zones(zones: Dictionary, p_grid: CityGrid) -> void:
 	for cell: Vector2i in zones:
 		if p_grid.occupant(cell) != 0:
 			continue
-		var c := _map_image.get_pixelv(cell)
+		var c := _map_image.get_pixelv(grid.local(cell))
 		c.a = float(zones[cell]) / 8.0
-		_map_image.set_pixelv(cell, c)
+		_map_image.set_pixelv(grid.local(cell), c)
 	_map_tex_linear.update(_map_image)
 
 
@@ -153,9 +153,11 @@ func set_overlay(values: Dictionary, color: Color) -> void:
 			c.b = 0.0
 			_map_image.set_pixel(x, y, c)
 	for cell: Vector2i in values:
-		var c := _map_image.get_pixelv(cell)
+		if not grid.in_map(cell):
+			continue
+		var c := _map_image.get_pixelv(grid.local(cell))
 		c.b = clampf(float(values[cell]), 0.0, 1.0)
-		_map_image.set_pixelv(cell, c)
+		_map_image.set_pixelv(grid.local(cell), c)
 	_map_tex_linear.update(_map_image)
 	_ground_mat.set_shader_parameter("overlay_on", not values.is_empty())
 	_ground_mat.set_shader_parameter("overlay_color", color)
@@ -171,6 +173,7 @@ func districts_changed() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _seed
 	_build_forest(rng)
+	_scatter_nature(rng)
 
 
 ## Fades the construction grid in or out.
@@ -185,89 +188,90 @@ func _process(delta: float) -> void:
 
 
 # ---------------------------------------------------------------- vegetation
-static func _tree_mesh(conifer: bool) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.15
-	trunk.bottom_radius = 0.22
-	trunk.height = 1.6
-	trunk.radial_segments = 6
-	var crown: PrimitiveMesh
-	if conifer:
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 1.4
-		cone.height = 4.2
-		cone.radial_segments = 7
-		crown = cone
-	else:
-		var s := SphereMesh.new()
-		s.radius = 1.4
-		s.height = 2.5
-		s.radial_segments = 8
-		s.rings = 5
-		crown = s
-	var out := ArrayMesh.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.append_from(trunk, 0, Transform3D(Basis(), Vector3(0, 0.8, 0)))
-	st.commit(out)
-	out.surface_set_material(0, K.mat(Color(0.42, 0.3, 0.2)))
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.append_from(crown, 0, Transform3D(Basis(), Vector3(0, 3.2 if conifer else 2.6, 0)))
-	st.commit(out)
-	var leaf := StandardMaterial3D.new()
-	leaf.vertex_color_use_as_albedo = true
-	leaf.roughness = 0.9
-	out.surface_set_material(1, leaf)
-	return out
+## Dense forest outside the owned land: Kenney Nature Kit trees, one MultiMesh per model.
+## Clumps of leafy trees, pine woods to the north, autumn colours mixed in, plus bushes and rocks.
+var _scattered: Array[Rect2i] = []   # districts that already got their nature groups
 
 
-## Dense forest outside the owned land (cheap: one MultiMesh per tree type).
 func _build_forest(rng: RandomNumberGenerator) -> void:
-	for conifer in [false, true]:
-		var xforms: Array[Transform3D] = []
-		var colors: Array[Color] = []
-		var tries := 5200
-		for i in tries:
-			var p := Vector3(rng.randf_range(-700, 700), 0, rng.randf_range(-700, 700))
-			var cell := grid.world_to_cell(p)
-			if grid.in_map(cell):
-				if grid.is_owned(cell) or grid.get_type(cell) == CityGrid.CellType.WATER:
-					continue
-				if absi(cell.y - 48) <= 2:  # keep the highway corridor clear
-					continue
-			elif absf(p.z - grid.cell_to_world(Vector2i(0, 48)).z) < 10 and p.x < 0:
+	var by_model: Dictionary = {}   # model -> Array[Transform3D]
+	var hw_z := grid.cell_to_world(Vector2i(0, 48)).z
+	var river_x := grid.cell_to_world(Vector2i(60, 0)).x
+	var R := 1000.0
+	# Fewer trees on low graphics quality (0 = low, 1 = medium, 2 = high).
+	var count := [14000, 24000, 32000][clampi(Game.graphics_quality, 0, 2)] as int
+	for i in count:
+		# Denser near the map, where the camera usually looks.
+		var a := rng.randf() * TAU
+		var dist := 250.0 + (R - 250.0) * pow(rng.randf(), 1.4)
+		var p := Vector3(cos(a) * dist, 0, sin(a) * dist)
+		if rng.randf() < 0.35:
+			p = Vector3(rng.randf_range(-300, 300), 0, rng.randf_range(-300, 300))
+		var cell := grid.world_to_cell(p)
+		if grid.in_map(cell):
+			if grid.is_owned(cell) or grid.get_type(cell) == CityGrid.CellType.WATER:
 				continue
-			elif absf(p.x - grid.cell_to_world(Vector2i(60, 0)).x) < 14:
+			if absi(cell.y - 48) <= 2:  # keep the highway corridor clear
 				continue
-			# Forest density: clumps via low-frequency noise.
-			if sin(p.x * 0.02) * cos(p.z * 0.025) + rng.randf() * 0.8 < 0.35:
-				continue
-			if (rng.randf() < 0.5) != conifer:
-				continue
-			var s := rng.randf_range(0.8, 1.6)
-			xforms.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.85, 1.2), s)), p))
-			var g := rng.randf_range(-0.06, 0.06)
-			colors.append(Color(0.2 + g, 0.42 + g, 0.22) if conifer else Color(0.3 + g, 0.55 + g, 0.26))
+		elif absf(p.z - hw_z) < 10 and p.x < 0:
+			continue
+		elif absf(p.x - river_x) < 14:
+			continue
+		# Clumps via low-frequency noise; meadows stay open.
+		var clump := sin(p.x * 0.018) * cos(p.z * 0.022) + sin((p.x + p.z) * 0.007) * 0.5
+		if clump + rng.randf() * 0.9 < 0.15:
+			continue
+		var kind := rng.randf()
+		var model: String
+		var metres: float
+		if kind < 0.05:
+			model = NatureKit.ROCKS[rng.randi() % 3]
+			metres = rng.randf_range(1.0, 3.0)
+		elif kind < 0.16:
+			model = NatureKit.BUSHES[rng.randi() % 3]
+			metres = rng.randf_range(1.0, 1.8)
+		else:
+			# Pines dominate in the north (negative z), leafy trees in the south; some autumn.
+			var pine_chance := clampf(0.45 - p.z / 1600.0, 0.15, 0.85)
+			if rng.randf() < pine_chance:
+				model = NatureKit.PINES[rng.randi() % NatureKit.PINES.size()]
+				metres = rng.randf_range(7.0, 12.0)
+			elif rng.randf() < 0.18:
+				model = NatureKit.FALL[rng.randi() % NatureKit.FALL.size()]
+				metres = rng.randf_range(6.0, 9.0)
+			else:
+				model = NatureKit.LEAFY[rng.randi() % NatureKit.LEAFY.size()]
+				metres = rng.randf_range(6.0, 9.5)
+		var s := metres / NatureKit.height(model)
+		if not by_model.has(model):
+			by_model[model] = [] as Array[Transform3D]
+		(by_model[model] as Array[Transform3D]).append(Transform3D(
+			Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.15), s)), p))
+	for model: String in by_model:
+		var mesh := NatureKit.mesh(model)
+		if mesh == null:
+			continue
+		var xforms: Array[Transform3D] = by_model[model]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = _tree_mesh(conifer)
+		mm.mesh = mesh
 		mm.instance_count = xforms.size()
 		for i in xforms.size():
 			mm.set_instance_transform(i, xforms[i])
-			mm.set_instance_color(i, colors[i])
 		var mmi := MultiMeshInstance3D.new()
-		mmi.name = "Forest%s" % ("Conifer" if conifer else "Leafy")
+		mmi.name = "Forest_" + model
 		mmi.multimesh = mm
+		# Small things cast no shadow (cheaper).
+		if model in NatureKit.BUSHES or model in NatureKit.ROCKS:
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 
 
 func _build_hills(rng: RandomNumberGenerator) -> void:
 	var m := K.mat(Color(0.32, 0.47, 0.27), 0.95)
-	for i in 26:
-		var a := TAU * i / 26.0 + rng.randf_range(-0.1, 0.1)
-		var r := rng.randf_range(520, 820)
+	for i in 30:
+		var a := TAU * i / 30.0 + rng.randf_range(-0.1, 0.1)
+		var r := rng.randf_range(820, 1150)
 		var s := SphereMesh.new()
 		s.radius = rng.randf_range(90, 170)
 		s.height = s.radius * rng.randf_range(0.5, 0.9)
@@ -281,18 +285,34 @@ func _build_hills(rng: RandomNumberGenerator) -> void:
 
 
 ## A few groups of trees on owned land; they disappear when you build there.
+## Newly bought land keeps part of its forest (denser groups) until you build there.
 func _scatter_nature(rng: RandomNumberGenerator) -> void:
 	for r in grid.districts:
-		for i in int(r.get_area() * 0.05):
+		if _scattered.has(r):
+			continue
+		_scattered.append(r)
+		var density := 0.05 if r == Progression.START_DISTRICT else 0.09
+		for i in int(r.get_area() * density):
 			var c := Vector2i(rng.randi_range(r.position.x, r.end.x - 1), rng.randi_range(r.position.y, r.end.y - 1))
-			if _nature.has(c) or grid.get_type(c) == CityGrid.CellType.WATER or absi(c.y - 48) <= 3:
+			if _nature.has(c) or grid.get_type(c) == CityGrid.CellType.WATER or absi(c.y - 48) <= 3 or grid.occupant(c) != 0:
 				continue
 			var n := Node3D.new()
 			n.position = grid.cell_to_world(c)
 			_nature_root.add_child(n)
-			for t in rng.randi_range(1, 3):
-				K.tree(n, Vector3(rng.randf_range(-1.3, 1.3), 0, rng.randf_range(-1.3, 1.3)),
-					rng.randf_range(0.7, 1.2), rng.randi() % 2, rng.randf_range(-0.05, 0.05))
+			var roll := rng.randf()
+			if roll < 0.6:
+				for t in rng.randi_range(1, 3):
+					NatureKit.place(n, NatureKit.SMALL_TREES[rng.randi() % NatureKit.SMALL_TREES.size()],
+						Vector3(rng.randf_range(-1.3, 1.3), 0, rng.randf_range(-1.3, 1.3)), rng.randf_range(4.0, 6.5), rng.randf() * TAU)
+			elif roll < 0.85:
+				for t in rng.randi_range(2, 4):
+					NatureKit.place(n, NatureKit.BUSHES[rng.randi() % NatureKit.BUSHES.size()],
+						Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-1.5, 1.5)), rng.randf_range(0.6, 1.2), rng.randf() * TAU)
+				NatureKit.place(n, NatureKit.FLOWERS[rng.randi() % NatureKit.FLOWERS.size()],
+					Vector3(rng.randf_range(-1.2, 1.2), 0, rng.randf_range(-1.2, 1.2)), 0.5, rng.randf() * TAU)
+			else:
+				NatureKit.place(n, NatureKit.ROCKS[rng.randi() % NatureKit.ROCKS.size()],
+					Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.8, 0.8)), rng.randf_range(0.8, 1.6), rng.randf() * TAU)
 			_nature[c] = n
 
 
@@ -342,7 +362,7 @@ func _make_skyline(d: RivalDef, pop: float) -> Node3D:
 	add_child(root)
 	var a := deg_to_rad(d.angle)
 	var dir := Vector3(sin(a), 0, -cos(a))
-	root.position = dir * 980.0
+	root.position = dir * 1250.0
 	root.rotation.y = -a
 	root.scale = Vector3.ONE * 1.7
 	var rng := RandomNumberGenerator.new()

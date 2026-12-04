@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hotel"
+display_name = "Hotel"
+description = "Rooms for visitors. Brings culture and tourists."
+category = 1
+footprint = Vector2i(2, 2)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 6500
+maintenance = 55
+housing = 0
+jobs = 40
+produces = {}
+consumes = {
+"electricity": 14.0,
+"water": 12.0,
+"food": 4.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"tower"
+color = Color(0.8, 0.4, 0.35, 1)
+floors = 9
+growable = false
+unlock_population = 600
+research = 0.0
+capacity = 0
+material_cost = 54
+build_days = 0
+culture = 1.5
+effects = {}

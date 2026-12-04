@@ -4,7 +4,7 @@ extends Control
 ## building cards with price, size, key numbers and lock reasons. Also shows R/C/I demand.
 
 const K := preload("res://scripts/ui/ui_kit.gd")
-const TABS := ["Zones", "Residential", "Commercial", "Industrial", "Public services", "Parks & green", "Utilities", "Wonders"]
+const TABS := ["Zones", "Residential", "Commercial", "Industrial", "Public services", "Parks & green", "Utilities", "Tech", "Wonders"]
 
 var city: City
 var _tray: PanelContainer
@@ -55,7 +55,7 @@ func setup(p_city: City) -> void:
 		var tb := tab
 		var short := {"Public services": "Services", "Parks & green": "Parks", "Residential": "Homes", "Commercial": "Shops", "Industrial": "Industry"}
 		var tab_colors := {"Zones": K.BTN_PURPLE, "Residential": K.BTN_GREEN, "Commercial": K.BTN_BLUE, "Industrial": K.BTN_ORANGE,
-			"Public services": Color(0.4, 0.55, 0.95), "Parks & green": Color(0.3, 0.72, 0.38), "Utilities": Color(0.95, 0.75, 0.15), "Wonders": Color(0.85, 0.55, 0.15)}
+			"Public services": Color(0.4, 0.55, 0.95), "Parks & green": Color(0.3, 0.72, 0.38), "Utilities": Color(0.95, 0.75, 0.15), "Tech": Color(0.2, 0.72, 0.72), "Wonders": Color(0.85, 0.55, 0.15)}
 		var b := K.button(String(short.get(tab, tab)), func() -> void: _toggle_tab(tb), "", tab_colors.get(tab, K.BTN_BLUE))
 		_tab_buttons[tab] = b
 		h.add_child(b)

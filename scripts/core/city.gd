@@ -7,6 +7,10 @@ signal notified(text: String, kind: String)
 signal game_over(reason: String)
 
 const HIGHWAY_ROW := 48
+## The map: 144×144 cells (576 m). The first version was cells 0..95; the map grew 24 cells on
+## every side, so it now starts at -24 and old coordinates and saves stay valid.
+const MAP_SIZE := Vector2i(144, 144)
+const MAP_ORIGIN := Vector2i(-24, -24)
 ## Small supply from the regional grid so a new town isn't left in the dark on day one.
 const REGIONAL_POWER := 20.0
 const REGIONAL_WATER := 20.0
@@ -50,7 +54,7 @@ var _is_over := false
 
 func _ready() -> void:
 	var save: Dictionary = Game.take_pending_load()
-	var grid := CityGrid.new(Vector2i(96, 96))
+	var grid := CityGrid.new(MAP_SIZE, MAP_ORIGIN)
 	grid.districts.append(Progression.START_DISTRICT)
 	buildings.grid = grid
 	for sys: Node in [infrastructure, resources, population, environment, economy, zoning, research, events, progression, culture, diplomacy, npcs, commute, rewards]:
@@ -117,7 +121,7 @@ func _new_city() -> void:
 	mods.add_permanent("electricity_import", REGIONAL_POWER)
 	mods.add_permanent("water_import", REGIONAL_WATER)
 	var road := Catalog.get_building(&"road")
-	for x in range(0, 46):
+	for x in range(MAP_ORIGIN.x, 46):
 		buildings.place(road, Vector2i(x, HIGHWAY_ROW), 0, false, true)
 	for y in range(38, 60):
 		if y != HIGHWAY_ROW:
@@ -345,6 +349,7 @@ func serialize() -> Dictionary:
 		"research": research.serialize(), "events": events.serialize(), "progression": progression.serialize(),
 		"culture": culture.serialize(), "diplomacy": diplomacy.serialize(), "npcs": npcs.serialize(),
 		"time_of_day": daynight.time_of_day, "rewards": rewards.serialize(),
+		"map_origin": [MAP_ORIGIN.x, MAP_ORIGIN.y],
 		"camera": {"x": camera_rig.target.x, "z": camera_rig.target.z},
 	}
 
@@ -395,6 +400,11 @@ func _apply_save(d: Dictionary) -> void:
 	npcs.deserialize(d.get("npcs", {}))
 	daynight.time_of_day = clampf(float(d.get("time_of_day", 0.32)), 0.0, 1.0)
 	rewards.deserialize(d.get("rewards", {}), uid_map)
+	if not d.has("map_origin"):
+		# Save from before the map was enlarged: stretch the highway to the new map edge.
+		var road := Catalog.get_building(&"road")
+		for x in range(MAP_ORIGIN.x, 0):
+			buildings.place(road, Vector2i(x, HIGHWAY_ROW), 0, false, true)
 	events.deserialize(d.get("events", {}))
 	clock.day = int(d.clock.get("day", 0))
 	clock._last_month = int(clock.date_dict().month)

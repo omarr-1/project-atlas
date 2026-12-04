@@ -3,7 +3,7 @@ extends Resource
 ## Data for one building type. One .tres per building in res://data/buildings/.
 ## Gameplay systems read these numbers; nothing about a building is hard-coded in scripts.
 
-enum Category { RESIDENTIAL, COMMERCIAL, INDUSTRIAL, SERVICES, PARKS, UTILITIES, ROADS, WONDERS }
+enum Category { RESIDENTIAL, COMMERCIAL, INDUSTRIAL, SERVICES, PARKS, UTILITIES, ROADS, WONDERS, TECH }
 enum Placement { ANYWHERE, NEAR_WATER }
 
 const CATEGORY_NAMES := {
@@ -15,6 +15,7 @@ const CATEGORY_NAMES := {
 	Category.UTILITIES: "Utilities",
 	Category.ROADS: "Roads",
 	Category.WONDERS: "Wonders",
+	Category.TECH: "Tech",
 }
 const CATEGORY_COLORS := {
 	Category.RESIDENTIAL: Color(0.45, 0.85, 0.45),
@@ -25,6 +26,7 @@ const CATEGORY_COLORS := {
 	Category.UTILITIES: Color(1.0, 0.5, 0.4),
 	Category.ROADS: Color(0.75, 0.75, 0.8),
 	Category.WONDERS: Color(1.0, 0.82, 0.35),
+	Category.TECH: Color(0.3, 0.85, 0.85),
 }
 
 @export_group("Identity")

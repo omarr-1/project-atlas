@@ -396,8 +396,8 @@ func _apply_overlay() -> void:
 	var g := city.buildings.grid
 	match _overlay_mode:
 		"Pollution":
-			for y in g.size.y:
-				for x in g.size.x:
+			for y in range(g.origin.y, g.origin.y + g.size.y):
+				for x in range(g.origin.x, g.origin.x + g.size.x):
 					var v := city.environment.pollution_at_cell(Vector2i(x, y)) / 12.0
 					if v > 0.02:
 						values[Vector2i(x, y)] = v
@@ -419,8 +419,8 @@ func _apply_overlay() -> void:
 					values[c] = 1.0 if bad else 0.05
 		"Land value":
 			color = Color(0.2, 0.6, 1.0)
-			for y in g.size.y:
-				for x in g.size.x:
+			for y in range(g.origin.y, g.origin.y + g.size.y):
+				for x in range(g.origin.x, g.origin.x + g.size.x):
 					var c := Vector2i(x, y)
 					if not g.is_owned(c):
 						continue

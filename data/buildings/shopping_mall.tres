@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-n.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-j.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shopping_mall"
+display_name = "Shopping Mall"
+description = "Dozens of shops under one roof: lots of jobs and goods sold."
+category = 1
+footprint = Vector2i(3, 3)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 9500
+maintenance = 80
+housing = 0
+jobs = 110
+produces = {}
+consumes = {
+"electricity": 30.0,
+"water": 10.0,
+"goods": 12.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"market"
+color = Color(0.4, 0.6, 0.85, 1)
+floors = 1
+growable = false
+unlock_population = 900
+research = 0.0
+capacity = 0
+material_cost = 79
+build_days = 0
+culture = 0.5
+effects = {}
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1")])
+model_fill = 0.95
+model_height = 0.9

@@ -40,7 +40,8 @@ func update() -> void:
 		road_count += 1
 		# Roads on the map edge lead to the regional highway.
 		var c := b.origin
-		if c.x == 0 or c.y == 0 or c.x == grid.size.x - 1 or c.y == grid.size.y - 1:
+		var r := grid.rect()
+		if c.x == r.position.x or c.y == r.position.y or c.x == r.end.x - 1 or c.y == r.end.y - 1:
 			connected[c] = true
 			queue.append(c)
 	while not queue.is_empty():

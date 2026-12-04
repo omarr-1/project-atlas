@@ -31,6 +31,15 @@ const PLOTS := [
 	{"name": "North-East", "rect": Rect2i(68, 8, 20, 20), "price": 22000, "pop": 1300},
 	{"name": "South-West", "rect": Rect2i(8, 68, 20, 20), "price": 25000, "pop": 1800},
 	{"name": "South-East", "rect": Rect2i(68, 68, 20, 20), "price": 25000, "pop": 1800},
+	# Outer ring (the enlarged map)
+	{"name": "Northern Hills", "rect": Rect2i(8, -24, 80, 32), "price": 38000, "pop": 2600},
+	{"name": "Southern Plains", "rect": Rect2i(8, 88, 80, 32), "price": 40000, "pop": 2800},
+	{"name": "Far West", "rect": Rect2i(-24, 8, 32, 80), "price": 42000, "pop": 3000},
+	{"name": "Far East Riverside", "rect": Rect2i(88, 8, 32, 80), "price": 45000, "pop": 3300},
+	{"name": "North-West Forest", "rect": Rect2i(-24, -24, 32, 32), "price": 50000, "pop": 4000},
+	{"name": "North-East Forest", "rect": Rect2i(88, -24, 32, 32), "price": 50000, "pop": 4000},
+	{"name": "South-West Fields", "rect": Rect2i(-24, 88, 32, 32), "price": 55000, "pop": 4500},
+	{"name": "South-East Fields", "rect": Rect2i(88, 88, 32, 32), "price": 55000, "pop": 4500},
 ]
 const START_DISTRICT := Rect2i(28, 28, 40, 40)
 

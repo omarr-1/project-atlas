@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/tech/hangar_roundGlass.glb" id="m0"]
+
+[resource]
+script = ExtResource("1")
+id = &"research_lab"
+display_name = "Research Lab"
+description = "Scientists in white coats. A strong source of research."
+category = 8
+footprint = Vector2i(2, 2)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 5200
+maintenance = 50
+housing = 0
+jobs = 20
+produces = {}
+consumes = {
+"electricity": 10.0,
+"water": 4.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"office"
+color = Color(0.85, 0.9, 0.95, 1)
+floors = 1
+growable = false
+unlock_population = 500
+research = 4.0
+capacity = 0
+material_cost = 43
+build_days = 0
+culture = 0.0
+effects = {}
+models = Array[PackedScene]([ExtResource("m0")])
+model_fill = 0.95
+model_height = 2.0

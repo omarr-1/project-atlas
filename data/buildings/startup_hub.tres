@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/tech/hangar_smallA.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/buildings/tech/hangar_roundA.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"startup_hub"
+display_name = "Startup Hub"
+description = "Young tech companies in shared offices. Jobs, research and high taxes."
+category = 8
+footprint = Vector2i(2, 2)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 3500
+maintenance = 30
+housing = 0
+jobs = 25
+produces = {}
+consumes = {
+"electricity": 8.0,
+"water": 2.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"office"
+color = Color(0.3, 0.75, 0.75, 1)
+floors = 1
+growable = false
+unlock_population = 300
+research = 2.0
+capacity = 0
+material_cost = 29
+build_days = 0
+culture = 0.0
+effects = {}
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1")])
+model_fill = 0.9
+model_height = 2.2

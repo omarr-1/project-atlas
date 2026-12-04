@@ -77,6 +77,14 @@ Full design: `docs/ARCHITECTURE.md`. Player guide: `README.md`.
   window with ProblemSketch. Game.math_level (0-2 fixed, 3 grows with the city) in settings.
 - Building uids are renumbered on load: City._apply_save builds uid_map (old -> new) for anything saved by uid.
 
+- Map is 144x144 with CityGrid.origin = (-24,-24) (City.MAP_SIZE / MAP_ORIGIN): cells can be negative.
+  Index arrays/images with grid.local(cell) (= cell - origin); loop with grid.rect(). Old saves (no
+  "map_origin" key) get the highway extended to the new west edge in _apply_save.
+- NatureKit (scripts/environment/nature_kit.gd): Kenney Nature Kit meshes, base moved to y=0 and foliage
+  re-tinted. Terrain._build_forest makes one MultiMesh per model (count by Game.graphics_quality);
+  _scatter_nature puts removable groups on each newly owned district once.
+- Category.TECH (8): taxed with commercial income (×2.2 per worker, ×4 for small-staff data centres).
+
 ## Gotchas
 - Static/const can't hold class_name refs in const → use preload(...) (see `const K := preload(...)`).
 - Typed-inference warnings are errors in this setup: annotate `var x: T = dict[...]`.

@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-i.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/buildings/commercial/building-l.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"condo"
+display_name = "Condo Block"
+description = "Modern condos over a lobby. Lots of homes on a small plot."
+category = 0
+footprint = Vector2i(2, 2)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 4200
+maintenance = 36
+housing = 80
+jobs = 0
+produces = {}
+consumes = {
+"electricity": 11.0,
+"water": 11.0,
+"food": 8.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"apartment"
+color = Color(0.88, 0.86, 0.95, 1)
+floors = 6
+growable = true
+unlock_population = 350
+research = 0.0
+capacity = 0
+material_cost = 35
+build_days = 0
+culture = 0.0
+effects = {}
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1")])
+model_fill = 0.88
+model_height = 1.1

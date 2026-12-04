@@ -48,6 +48,16 @@ A 3D city-building and management strategy game made with Godot 4.
 Citizens walk the sidewalks and cars drive the streets (both purely visual). If the game runs slowly, open
 Menu → Settings → **Graphics quality** and pick *Low* (no ambient occlusion, hard shadows, 75% render scale).
 
+### Bigger map, tech and nature (build 10)
+- The map is now 144 × 144 cells (it grew 24 cells on every side). Eight new outer plots can be bought
+  in Dashboard → Land once the city is big enough (2,600 – 4,500 citizens).
+- New **Tech** tab: Startup Hub, Research Lab, Data Center, Satellite Station and Tech Campus — high taxes
+  and research, but they need lots of power.
+- New properties and businesses: Luxury Villa, Condo Block, Café, Bank, Hotel, Shopping Mall and a
+  Robotics Factory.
+- The forest is now made of real 3D trees (pines in the north, leafy trees and autumn colours in the south,
+  bushes and rocks). Land you buy keeps some of its trees until you build there.
+
 ## Controls
 | Action | Keys |
 |---|---|
@@ -62,6 +72,6 @@ Menu → Settings → **Graphics quality** and pick *Low* (no ambient occlusion,
 | Dashboard | Tab |
 
 ## Credits
-3D models: Kenney City Kit (Suburban, Commercial, Industrial) and Car Kit — www.kenney.nl (CC0).
+3D models: Kenney City Kit (Suburban, Commercial, Industrial), Car Kit, Nature Kit and Space Kit — www.kenney.nl (CC0).
 Fonts: Boldonse and Outfit (SIL Open Font License, see assets/fonts/*-OFL.txt).
 Everything else (code, procedural buildings, sounds, music) made for this project.

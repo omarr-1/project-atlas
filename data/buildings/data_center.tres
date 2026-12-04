@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/tech/hangar_largeA.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/buildings/tech/hangar_largeB.glb" id="m1"]
+
+[resource]
+script = ExtResource("1")
+id = &"data_center"
+display_name = "Data Center"
+description = "Racks of servers: few jobs but very high taxes. Uses a lot of power and water for cooling."
+category = 8
+footprint = Vector2i(2, 2)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 7000
+maintenance = 40
+housing = 0
+jobs = 12
+produces = {}
+consumes = {
+"electricity": 40.0,
+"water": 10.0
+}
+storage = {}
+pollution = 0.0
+green = 0.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"warehouse"
+color = Color(0.35, 0.38, 0.45, 1)
+floors = 1
+growable = false
+unlock_population = 800
+research = 1.5
+capacity = 0
+material_cost = 58
+build_days = 0
+culture = 0.0
+effects = {}
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1")])
+model_fill = 0.95
+model_height = 2.0

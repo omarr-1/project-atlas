@@ -75,6 +75,7 @@ func income_rates() -> Dictionary:
 	var pop := city.population
 	var com_workers := 0.0
 	var ind_workers := 0.0
+	var tech_workers := 0.0
 	for b: Building in city.buildings.buildings.values():
 		if b.def.jobs <= 0 or b.state != Building.State.OPERATING:
 			continue
@@ -82,11 +83,14 @@ func income_rates() -> Dictionary:
 			com_workers += b.def.jobs * b.level * pop.productivity_of(b)
 		elif b.def.category == BuildingDef.Category.INDUSTRIAL:
 			ind_workers += b.def.jobs * b.level * pop.productivity_of(b)
+		elif b.def.category == BuildingDef.Category.TECH:
+			# Tech pays well: taxed like offices, ×2.2 per worker (data centres even more per job).
+			tech_workers += b.def.jobs * b.level * pop.productivity_of(b) * (2.2 if b.def.jobs >= 15 else 4.0)
 	var shops := clampf(city.resources.goods_ratio * 0.6 + 0.4, 0.0, 1.0)
 	var com_tax_drag := clampf(1.0 - maxf(tax["commercial"] - 0.09, 0.0) * 3.0, 0.3, 1.0)
 	return {
 		"residential": pop.population * RES_BASE * tax["residential"],
-		"commercial": com_workers * COM_BASE * tax["commercial"] * shops * com_tax_drag * city.mods.mult("commercial_income"),
+		"commercial": (com_workers * shops + tech_workers) * COM_BASE * tax["commercial"] * com_tax_drag * city.mods.mult("commercial_income"),
 		"industrial": ind_workers * IND_BASE * tax["industrial"] * city.mods.mult("industrial_income"),
 	}
 

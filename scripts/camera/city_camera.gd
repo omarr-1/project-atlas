@@ -10,7 +10,7 @@ signal right_clicked
 
 @export var bounds := Rect2(-192, -192, 384, 384)
 @export var min_distance := 14.0
-@export var max_distance := 240.0
+@export var max_distance := 320.0
 @export var min_pitch_deg := 28.0
 @export var max_pitch_deg := 80.0
 @export var pan_speed := 0.9

@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/suburban/building-type-f.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/buildings/suburban/building-type-g.glb" id="m1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/suburban/building-type-j.glb" id="m2"]
+[ext_resource type="PackedScene" path="res://assets/buildings/suburban/building-type-m.glb" id="m3"]
+[ext_resource type="PackedScene" path="res://assets/buildings/suburban/building-type-t.glb" id="m4"]
+
+[resource]
+script = ExtResource("1")
+id = &"villa"
+display_name = "Luxury Villa"
+description = "A big house with a garden and a pool. Few residents, but they love green surroundings."
+category = 0
+footprint = Vector2i(2, 2)
+placement = 0
+unique = false
+needs_road = true
+build_cost = 2400
+maintenance = 14
+housing = 10
+jobs = 0
+produces = {}
+consumes = {
+"electricity": 3.0,
+"water": 3.5,
+"food": 1.2
+}
+storage = {}
+pollution = 0.0
+green = 1.0
+service = &""
+service_radius = 0
+requires_tech = &""
+upgrade_to = &""
+upgrade_cost = 0
+visual = &"house"
+color = Color(0.95, 0.9, 0.8, 1)
+floors = 1
+growable = false
+unlock_population = 150
+research = 0.0
+capacity = 0
+material_cost = 20
+build_days = 0
+culture = 0.0
+effects = {}
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1"), ExtResource("m2"), ExtResource("m3"), ExtResource("m4")])
+model_fill = 0.85
+model_height = 1.0

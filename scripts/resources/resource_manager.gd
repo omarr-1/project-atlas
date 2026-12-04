@@ -17,7 +17,7 @@ const IMPORT_PRICE := {"food": 3.5, "materials": 7.0, "goods": 12.0}
 const PRIORITY := {
 	BuildingDef.Category.UTILITIES: 0, BuildingDef.Category.SERVICES: 1, BuildingDef.Category.RESIDENTIAL: 2,
 	BuildingDef.Category.COMMERCIAL: 3, BuildingDef.Category.PARKS: 4, BuildingDef.Category.INDUSTRIAL: 5,
-	BuildingDef.Category.ROADS: 6,
+	BuildingDef.Category.ROADS: 6, BuildingDef.Category.TECH: 3, BuildingDef.Category.WONDERS: 4,
 }
 
 var city: City

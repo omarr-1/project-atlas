@@ -10,6 +10,7 @@ const BLOCK := 4
 
 var city: City
 var blocks: Vector2i
+var _o := Vector2i.ZERO   # grid origin (cells can be negative)
 var pollution := PackedFloat32Array()
 var green := PackedFloat32Array()
 ## City-wide numbers for the dashboard.
@@ -28,6 +29,7 @@ var _homes_green := 0.0
 func setup(p_city: City) -> void:
 	city = p_city
 	var size := city.buildings.grid.size
+	_o = city.buildings.grid.origin
 	blocks = Vector2i(ceili(size.x / float(BLOCK)), ceili(size.y / float(BLOCK)))
 	pollution.resize(blocks.x * blocks.y)
 	green.resize(blocks.x * blocks.y)
@@ -45,7 +47,7 @@ func daily() -> void:
 	green_space = 0.0
 	var pmod := city.mods.mult("pollution")
 	for b: Building in city.buildings.buildings.values():
-		var c := (Vector2(b.origin) + Vector2(b.area()) * 0.5) / BLOCK
+		var c := (Vector2(b.origin - _o) + Vector2(b.area()) * 0.5) / BLOCK
 		if b.def.pollution > 0.0:
 			var working := b.state == Building.State.OPERATING
 			var p := b.def.pollution * b.level * (1.0 if working else 0.15)
@@ -71,7 +73,7 @@ func daily() -> void:
 	for b: Building in city.buildings.buildings.values():
 		if b.def.housing <= 0:
 			continue
-		var idx := _index((Vector2(b.origin) + Vector2(b.area()) * 0.5) / BLOCK)
+		var idx := _index((Vector2(b.origin - _o) + Vector2(b.area()) * 0.5) / BLOCK)
 		var w := float(b.def.housing * b.level)
 		hp += pollution[idx] * w
 		hg += green[idx] * w
@@ -115,7 +117,7 @@ func _splat(field: PackedFloat32Array, center: Vector2, amount: float, radius: f
 
 
 func pollution_at_cell(cell: Vector2i) -> float:
-	return pollution[_index(Vector2(cell) / BLOCK)]
+	return pollution[_index(Vector2(cell - _o) / BLOCK)]
 
 
 func pollution_at_homes() -> float:

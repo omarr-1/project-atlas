@@ -38,6 +38,7 @@ var worst_ratio := 0.0
 
 var _w := 0
 var _h := 0
+var _o := Vector2i.ZERO                # grid origin: index i <-> cell (i % _w, i / _w) + _o
 var _road := PackedByteArray()        # 0 none, 1 road, 2 avenue (connected cells only)
 var _penalty := PackedInt32Array()
 var _dist := PackedInt32Array()
@@ -54,6 +55,7 @@ func setup(p_city: City) -> void:
 	city = p_city
 	_w = city.buildings.grid.size.x
 	_h = city.buildings.grid.size.y
+	_o = city.buildings.grid.origin
 	_road.resize(_w * _h)
 	_penalty.resize(_w * _h)
 	_dist.resize(_w * _h)
@@ -87,7 +89,7 @@ func access_factor(b: Building) -> float:
 	var c := _access_cell(b)
 	if c < 0:
 		return 1.0
-	var r := float(ratio.get(Vector2i(c % _w, c / _w), 0.0))
+	var r := float(ratio.get(_cell(c), 0.0))
 	return 1.0 - 0.35 * clampf((r - 1.0) / 1.0, 0.0, 1.0)
 
 
@@ -139,7 +141,11 @@ func daily() -> void:
 
 
 func _idx(c: Vector2i) -> int:
-	return c.y * _w + c.x
+	return (c.y - _o.y) * _w + (c.x - _o.x)
+
+
+func _cell(i: int) -> Vector2i:
+	return Vector2i(i % _w, i / _w) + _o
 
 
 func _rebuild_network() -> void:
@@ -188,7 +194,7 @@ func _access_cell(b: Building) -> int:
 	for c in cells:
 		for o: Vector2i in BuildingManager.NEIGHBOURS:
 			var n := c + o
-			if n.x < 0 or n.y < 0 or n.x >= _w or n.y >= _h:
+			if not city.buildings.grid.in_map(n):
 				continue
 			if _road[_idx(n)] != 0:
 				return _idx(n)
@@ -270,7 +276,7 @@ func _route_origin(start: int, workers: float) -> void:
 		while cur != -1:
 			flow_by_cell[cur] = float(flow_by_cell.get(cur, 0.0)) + share * 2.0   # there and back
 			if (entry.routes as Array).size() < 3:
-				path.append(Vector2(cur % _w, cur / _w))
+				path.append(Vector2(_cell(cur)))
 			cur = _parent[cur]
 		if (entry.routes as Array).size() < 3 and path.size() >= 2:
 			path.reverse()
@@ -311,7 +317,7 @@ func _sum() -> void:
 			continue
 		var cap := CAPACITY_AVENUE if _road[i] == 2 else CAPACITY_ROAD
 		var r := vol[i] / cap
-		var cell := Vector2i(i % _w, i / _w)
+		var cell := _cell(i)
 		if vol[i] > 0.0:
 			volume[cell] = vol[i]
 			ratio[cell] = r

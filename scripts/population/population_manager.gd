@@ -22,7 +22,7 @@ var unemployment := 0.0
 var staffing := 1.0           # share of all jobs that are filled
 var staff: Dictionary = {}    # uid -> share of that building's jobs filled
 const WORK_PRIORITY := {BuildingDef.Category.UTILITIES: 0, BuildingDef.Category.SERVICES: 1, BuildingDef.Category.INDUSTRIAL: 2,
-	BuildingDef.Category.COMMERCIAL: 3, BuildingDef.Category.PARKS: 4}
+	BuildingDef.Category.COMMERCIAL: 3, BuildingDef.Category.TECH: 3, BuildingDef.Category.PARKS: 4}
 var satisfaction := 60.0
 var satisfaction_target := 60.0
 var breakdown: Dictionary = {}   # reason -> points

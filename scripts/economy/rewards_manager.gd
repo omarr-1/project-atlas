@@ -57,7 +57,7 @@ func daily() -> void:
 				break
 			if coins.has(b.uid) or b.state != Building.State.OPERATING:
 				continue
-			if b.def.category not in [BuildingDef.Category.COMMERCIAL, BuildingDef.Category.INDUSTRIAL]:
+			if b.def.category not in [BuildingDef.Category.COMMERCIAL, BuildingDef.Category.INDUSTRIAL, BuildingDef.Category.TECH]:
 				continue
 			if _rng.randf() < COIN_CHANCE:
 				var amount := 10.0 * roundf((40.0 + b.def.jobs * b.level * 3.0 * city.population.productivity_of(b)) / 10.0)

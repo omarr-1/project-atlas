@@ -199,6 +199,46 @@ func _ready() -> void:
 		await _save(out.replace(".png", "_move.png"))
 		get_tree().quit()
 		return
+	if mode == "tech":
+		CityBot.new(city).run(days)
+		city.population.population = 6000
+		city.economy.money = 400000
+		for i in [2, 10]:
+			city.progression.buy_plot(i)
+		city.hud.dialogs.visible = false
+		var ids := [&"startup_hub", &"research_lab", &"data_center", &"satellite_station", &"tech_campus",
+			&"villa", &"condo", &"cafe", &"bank", &"hotel", &"shopping_mall", &"robotics_factory"]
+		# Street along row 60 east of the river bend, buildings on both sides.
+		var road := Catalog.get_building(&"road")
+		for x in range(20, 58):
+			city.buildings.place(road, Vector2i(x, 62), 0, false, true)
+		for x in range(20, 58):
+			city.buildings.place(road, Vector2i(x, 54), 0, false, true)
+		var x0 := 20
+		for id: StringName in ids:
+			var d := Catalog.get_building(id)
+			var at := Vector2i(x0, 63)
+			if true:
+				var bb := city.buildings.place(d, at, 2, false, true)
+				if bb:
+					bb.state = Building.State.OPERATING
+					x0 += d.footprint.x
+		city.daynight.time_of_day = 0.42
+		var cam := city.camera_rig
+		cam.focus(city.buildings.grid.cell_to_world(Vector2i(26, 64)), 60.0, true)
+		cam.set_view(0, 32, 60)
+		await _wait(1.5)
+		await _save(out)
+		cam.focus(city.buildings.grid.cell_to_world(Vector2i(44, 64)), 60.0, true)
+		cam.set_view(0, 32, 60)
+		await _wait(1.0)
+		await _save(out.replace(".png", "_props.png"))
+		cam.focus(city.buildings.grid.cell_to_world(Vector2i(48, 48)), -1.0, true)
+		cam.set_view(30, 40, 320)
+		await _wait(1.5)
+		await _save(out.replace(".png", "_wide.png"))
+		get_tree().quit()
+		return
 	if mode == "civ":
 		CityBot.new(city).run(days)
 		city.population.peak_population = 5000

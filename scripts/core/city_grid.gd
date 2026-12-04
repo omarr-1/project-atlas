@@ -1,7 +1,9 @@
 class_name CityGrid
 extends RefCounted
 ## The city map as a grid of square cells. Pure data + maths (no nodes), so it is easy to test.
-## Cell (0,0) is the north-west corner; the map is centred on the world origin.
+## Cells run from `origin` (north-west corner, may be negative) to origin + size - 1; the map
+## is centred on the world origin. The first city was 0..95; the map grew around it, so old
+## coordinates (and saves) stay valid.
 
 enum CellType { LAND, WATER }
 ## Why a placement is not allowed (OK = allowed).
@@ -19,6 +21,8 @@ const CHECK_TEXT := {
 }
 
 var size: Vector2i
+## Top-left cell (cells can be negative since the map was enlarged around the original one).
+var origin := Vector2i.ZERO
 var cell_type: PackedByteArray
 ## Vector2i cell -> building uid
 var occupancy: Dictionary = {}
@@ -26,8 +30,9 @@ var occupancy: Dictionary = {}
 var districts: Array[Rect2i] = []
 
 
-func _init(map_size: Vector2i = Vector2i(96, 96)) -> void:
+func _init(map_size: Vector2i = Vector2i(96, 96), map_origin: Vector2i = Vector2i.ZERO) -> void:
 	size = map_size
+	origin = map_origin
 	cell_type = PackedByteArray()
 	cell_type.resize(size.x * size.y)
 	cell_type.fill(CellType.LAND)
@@ -35,11 +40,22 @@ func _init(map_size: Vector2i = Vector2i(96, 96)) -> void:
 
 # ---------------------------------------------------------------- coordinates
 func cell_to_world(cell: Vector2i) -> Vector3:
-	return Vector3((cell.x + 0.5) * CELL - size.x * CELL * 0.5, 0.0, (cell.y + 0.5) * CELL - size.y * CELL * 0.5)
+	var l := cell - origin
+	return Vector3((l.x + 0.5) * CELL - size.x * CELL * 0.5, 0.0, (l.y + 0.5) * CELL - size.y * CELL * 0.5)
 
 
 func world_to_cell(pos: Vector3) -> Vector2i:
-	return Vector2i(floori((pos.x + size.x * CELL * 0.5) / CELL), floori((pos.z + size.y * CELL * 0.5) / CELL))
+	return origin + Vector2i(floori((pos.x + size.x * CELL * 0.5) / CELL), floori((pos.z + size.y * CELL * 0.5) / CELL))
+
+
+## The whole map as a rectangle of cells.
+func rect() -> Rect2i:
+	return Rect2i(origin, size)
+
+
+## Position of a cell in map-sized images/arrays (0..size-1).
+func local(cell: Vector2i) -> Vector2i:
+	return cell - origin
 
 
 ## World-space centre of an area starting at `origin` with `area` cells.
@@ -55,16 +71,19 @@ func world_bounds() -> Rect2:
 
 # ---------------------------------------------------------------- cells
 func in_map(cell: Vector2i) -> bool:
-	return cell.x >= 0 and cell.y >= 0 and cell.x < size.x and cell.y < size.y
+	var l := cell - origin
+	return l.x >= 0 and l.y >= 0 and l.x < size.x and l.y < size.y
 
 
 func get_type(cell: Vector2i) -> CellType:
-	return cell_type[cell.y * size.x + cell.x] as CellType if in_map(cell) else CellType.LAND
+	var l := cell - origin
+	return cell_type[l.y * size.x + l.x] as CellType if in_map(cell) else CellType.LAND
 
 
 func set_type(cell: Vector2i, t: CellType) -> void:
 	if in_map(cell):
-		cell_type[cell.y * size.x + cell.x] = t
+		var l := cell - origin
+		cell_type[l.y * size.x + l.x] = t
 
 
 func is_owned(cell: Vector2i) -> bool:

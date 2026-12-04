@@ -7,7 +7,7 @@ Run from the project root:  python3 tools/make_data.py
 """
 import os
 
-CAT = {"res": 0, "com": 1, "ind": 2, "srv": 3, "park": 4, "util": 5, "road": 6, "wonder": 7}
+CAT = {"res": 0, "com": 1, "ind": 2, "srv": 3, "park": 4, "util": 5, "road": 6, "wonder": 7, "tech": 8}
 PLACE = {"any": 0, "water": 1}
 
 RESOURCES = [
@@ -38,6 +38,17 @@ MODELS = {
     "factory": ("industrial", ["building-a", "building-b", "building-r", "building-l"], 0.9, 1.0),
     "warehouse": ("industrial", ["building-c", "building-m", "building-q"], 0.9, 1.0),
     "water_tower": ("industrial", ["water-tower"], 0.8, 1.0),
+    # New properties and businesses (Kenney City Kits)
+    "villa": ("suburban", ["building-type-f", "building-type-g", "building-type-j", "building-type-m", "building-type-t"], 0.85, 1.0),
+    "condo": ("commercial", ["building-i", "building-l"], 0.88, 1.1),
+    "cafe": ("commercial", ["building-c", "building-e"], 0.88, 0.9),
+    "shopping_mall": ("commercial", ["building-n", "building-j"], 0.95, 0.9),
+    "robotics_factory": ("industrial", ["building-d", "building-e"], 0.92, 1.0),
+    # Tech (Kenney Space Kit)
+    "startup_hub": ("tech", ["hangar_smallA", "hangar_roundA"], 0.9, 2.2),
+    "research_lab": ("tech", ["hangar_roundGlass"], 0.95, 2.0),
+    "data_center": ("tech", ["hangar_largeA", "hangar_largeB"], 0.95, 2.0),
+    "satellite_station": ("tech", ["satelliteDish_large", "satelliteDish_detailed"], 0.85, 1.4),
 }
 
 # Building table. Amounts per day (resources) / per month (maintenance).
@@ -59,7 +70,25 @@ b("apartment_block", "Apartment Block", "res", (2, 2), 3200, 30, "apartment", (0
 b("residential_tower", "Residential Tower", "res", (2, 2), 7500, 70, "tower", (0.75, 0.82, 0.9),
   "A high-rise with 14 floors of homes. Needs Advanced Construction.", housing=170, floors=14,
   consumes={"electricity": 26.0, "water": 24.0, "food": 17.0}, requires_tech="advanced_construction")
+b("villa", "Luxury Villa", "res", (2, 2), 2400, 14, "house", (0.95, 0.9, 0.8),
+  "A big house with a garden and a pool. Few residents, but they love green surroundings.", housing=10,
+  green=1.0, unlock_population=150, consumes={"electricity": 3.0, "water": 3.5, "food": 1.2})
+b("condo", "Condo Block", "res", (2, 2), 4200, 36, "apartment", (0.88, 0.86, 0.95),
+  "Modern condos over a lobby. Lots of homes on a small plot.", housing=80, floors=6, growable=True,
+  unlock_population=350, consumes={"electricity": 11.0, "water": 11.0, "food": 8.0})
 # --- Commercial
+b("cafe", "Café", "com", (1, 1), 900, 8, "shop", (0.85, 0.55, 0.35),
+  "Coffee, cake and terrace seats. Adds a little culture to the street.", jobs=8, culture=0.3,
+  growable=True, unlock_population=40, consumes={"electricity": 2.0, "water": 1.0, "goods": 0.4})
+b("bank", "Bank", "com", (2, 2), 5000, 40, "office", (0.85, 0.75, 0.45),
+  "Loans, savings and well-paid office jobs.", jobs=35, floors=5, unlock_population=450,
+  consumes={"electricity": 8.0, "water": 2.0})
+b("hotel", "Hotel", "com", (2, 2), 6500, 55, "tower", (0.8, 0.4, 0.35),
+  "Rooms for visitors. Brings culture and tourists.", jobs=40, floors=9, culture=1.5, unlock_population=600,
+  consumes={"electricity": 14.0, "water": 12.0, "food": 4.0})
+b("shopping_mall", "Shopping Mall", "com", (3, 3), 9500, 80, "market", (0.4, 0.6, 0.85),
+  "Dozens of shops under one roof: lots of jobs and goods sold.", jobs=110, culture=0.5, unlock_population=900,
+  consumes={"electricity": 30.0, "water": 10.0, "goods": 12.0})
 b("corner_shop", "Corner Shop", "com", (1, 1), 600, 6, "shop", (0.95, 0.45, 0.35),
   "A small neighbourhood store.", jobs=6, consumes={"electricity": 1.5, "water": 0.5, "goods": 0.6}, growable=True)
 b("market_hall", "Market Hall", "com", (2, 2), 2600, 24, "market", (0.35, 0.7, 0.65),
@@ -82,6 +111,27 @@ b("factory", "Factory", "ind", (3, 2), 5200, 48, "factory", (0.62, 0.62, 0.66),
 b("warehouse", "Warehouse", "ind", (2, 2), 1600, 10, "warehouse", (0.55, 0.6, 0.7),
   "Stores food, materials and goods.", jobs=6,
   storage={"food": 400.0, "materials": 400.0, "goods": 400.0}, consumes={"electricity": 2.0}, unlock_population=80)
+b("robotics_factory", "Robotics Factory", "ind", (3, 2), 9000, 70, "factory", (0.55, 0.62, 0.7),
+  "Automated production lines: many goods from few workers. Needs Advanced Manufacturing.", jobs=50,
+  produces={"goods": 30.0}, consumes={"electricity": 30.0, "water": 8.0, "materials": 10.0}, pollution=4.0,
+  requires_tech="advanced_manufacturing")
+# --- Tech
+b("startup_hub", "Startup Hub", "tech", (2, 2), 3500, 30, "office", (0.3, 0.75, 0.75),
+  "Young tech companies in shared offices. Jobs, research and high taxes.", jobs=25, research=2.0,
+  unlock_population=300, consumes={"electricity": 8.0, "water": 2.0})
+b("research_lab", "Research Lab", "tech", (2, 2), 5200, 50, "office", (0.85, 0.9, 0.95),
+  "Scientists in white coats. A strong source of research.", jobs=20, research=4.0,
+  unlock_population=500, consumes={"electricity": 10.0, "water": 4.0})
+b("data_center", "Data Center", "tech", (2, 2), 7000, 40, "warehouse", (0.35, 0.38, 0.45),
+  "Racks of servers: few jobs but very high taxes. Uses a lot of power and water for cooling.", jobs=12,
+  research=1.5, unlock_population=800, consumes={"electricity": 40.0, "water": 10.0})
+b("satellite_station", "Satellite Station", "tech", (2, 2), 6000, 45, "office", (0.9, 0.92, 0.95),
+  "Dishes that talk to space. Research, and visitors love it.", jobs=10, research=3.0, culture=1.5,
+  unlock_population=700, consumes={"electricity": 12.0, "water": 1.0})
+b("tech_campus", "Tech Campus", "tech", (3, 3), 16000, 120, "office", (0.25, 0.65, 0.7),
+  "A huge glass campus for a tech giant. Lots of jobs and research. Needs Advanced Manufacturing.", jobs=120,
+  floors=7, research=9.0, culture=1.0, unlock_population=1200, requires_tech="advanced_manufacturing",
+  consumes={"electricity": 30.0, "water": 12.0})
 # --- Public services
 b("town_hall", "Town Hall", "srv", (2, 2), 0, 40, "town_hall", (0.93, 0.9, 0.82),
   "The seat of your administration. Every city has exactly one.", jobs=15, unique=True,

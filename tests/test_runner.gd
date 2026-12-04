@@ -73,6 +73,14 @@ func test_grid() -> void:
 	var path := ConstructionController.road_path(Vector2i(0, 0), Vector2i(3, 2))
 	check(path.size() == 6 and path[-1] == Vector2i(3, 2), "L-shaped road path")
 	check(house.validate().is_empty(), "house data valid")
+	# A grid that starts at negative cells (the enlarged map).
+	var big := CityGrid.new(Vector2i(144, 144), Vector2i(-24, -24))
+	check(big.in_map(Vector2i(-24, -24)) and big.in_map(Vector2i(119, 119)) and not big.in_map(Vector2i(120, 0)), "map bounds with origin")
+	for c: Vector2i in [Vector2i(-24, -24), Vector2i(-3, 70), Vector2i(119, 119)]:
+		check(big.world_to_cell(big.cell_to_world(c)) == c, "cell %s round trip on big map" % c)
+	check(big.cell_to_world(Vector2i(0, 0)).is_equal_approx(CityGrid.new(Vector2i(96, 96)).cell_to_world(Vector2i(0, 0))), "old cells keep their world position")
+	big.set_type(Vector2i(-10, -5), CityGrid.CellType.WATER)
+	check(big.get_type(Vector2i(-10, -5)) == CityGrid.CellType.WATER and big.get_type(Vector2i(-9, -5)) == CityGrid.CellType.LAND, "negative cells store their type")
 
 
 func test_city() -> void:
@@ -84,7 +92,8 @@ func test_city() -> void:
 	city.events.enabled = false
 	var bm := city.buildings
 	check(bm.count(&"town_hall") == 1, "town hall placed")
-	check(bm.is_road_at(Vector2i(0, City.HIGHWAY_ROW)), "highway reaches map edge")
+	check(bm.is_road_at(Vector2i(0, City.HIGHWAY_ROW)) and bm.is_road_at(Vector2i(City.MAP_ORIGIN.x, City.HIGHWAY_ROW)), "highway reaches the new map edge")
+	check(bm.grid.rect() == Rect2i(City.MAP_ORIGIN, City.MAP_SIZE), "map is 144x144")
 	city.infrastructure.update()
 	var th: Building
 	for b: Building in bm.buildings.values():
@@ -434,6 +443,33 @@ func test_city() -> void:
 	check(city.hud.tutorial.step == 2, "tutorial steps advance")
 	city.hud.tutorial.finish()
 	check(not city.tutorial_active and Game.tutorial_done, "tutorial can be finished")
+	print("-- bigger map, tech & new buildings")
+	for id: StringName in [&"villa", &"condo", &"cafe", &"bank", &"hotel", &"shopping_mall", &"robotics_factory",
+			&"startup_hub", &"research_lab", &"data_center", &"satellite_station", &"tech_campus"]:
+		check(Catalog.get_building(id) != null, "new building %s exists" % id)
+	check(Catalog.get_building(&"data_center").category == BuildingDef.Category.TECH, "tech category")
+	var outer := Progression.PLOTS.size() - 1
+	check(Progression.PLOTS.size() == 16, "outer ring plots added")
+	var pop_map := city.population.population
+	city.population.population = 5000.0
+	city.economy.money += 200000.0
+	check(city.progression.buy_plot(outer) == "", "outer plot can be bought")
+	var far_cell := Vector2i(100, 100)
+	check(bm.grid.is_owned(far_cell), "outer land is owned")
+	var hub := Catalog.get_building(&"startup_hub")
+	var hub_at := Vector2i(-20, City.HIGHWAY_ROW + 1)
+	city.progression.buy_plot(10)   # Far West
+	city.population.population = pop_map
+	check(city.construction.placement_problem(hub, hub_at, 0) == "", "can build on negative cells (%s)" % city.construction.placement_problem(hub, hub_at, 0))
+	var com_before := float(city.economy.income_rates().commercial)
+	var hb := bm.place(hub, hub_at, 0, false, true)
+	hb.state = Building.State.OPERATING
+	city.infrastructure.update()
+	check(city.infrastructure.has_access(hb), "far-west building reaches the highway")
+	city.population.staff[hb.uid] = 1.0
+	check(float(city.economy.income_rates().commercial) >= com_before, "tech pays taxes")
+	city.commute.daily()
+	check(city.commute.access_factor(hb) >= 0.0, "commute works on negative cells")
 	print("-- save")
 	# --- Save / load round trip
 	var data := city.serialize()

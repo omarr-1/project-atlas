@@ -84,6 +84,7 @@ static func _imported(root: Node3D, def: BuildingDef, scene: PackedScene, w: flo
 		BuildingDef.Category.RESIDENTIAL: Color(0.42, 0.62, 0.32),
 		BuildingDef.Category.COMMERCIAL: Color(0.74, 0.73, 0.71),
 		BuildingDef.Category.INDUSTRIAL: Color(0.55, 0.55, 0.56),
+		BuildingDef.Category.TECH: Color(0.62, 0.66, 0.68),
 	}.get(def.category, Color(0.7, 0.7, 0.7)) as Color
 	if def.category == BuildingDef.Category.RESIDENTIAL and def.footprint.x * def.footprint.y > 2:
 		lot_color = Color(0.74, 0.73, 0.71)
