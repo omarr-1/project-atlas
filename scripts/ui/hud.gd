@@ -11,6 +11,7 @@ var _money: Label
 var _money_rate: Label
 var _pop: Label
 var _happy: Label
+var _refresh_queued := false
 var _supplies: Label
 var _supplies_box: Control
 var _layers_box: Control
@@ -66,7 +67,13 @@ func setup(p_city: City) -> void:
 	city.construction.hover_info.connect(_on_hover_info)
 	city.construction.feedback.connect(func(t: String, ok: bool) -> void: _on_notified(t, "good" if ok else "error"))
 	city.clock.speed_changed.connect(func(_s: int) -> void: _refresh_speed())
-	city.clock.day_passed.connect(func(_d: int) -> void: refresh())
+	# Refresh a few frames after the day tick, not on the same (already busy) frame.
+	city.clock.day_passed.connect(func(_d: int) -> void:
+		if not _refresh_queued:
+			_refresh_queued = true
+			get_tree().create_timer(0.06).timeout.connect(func() -> void:
+				_refresh_queued = false
+				refresh()))
 	city.economy.money_changed.connect(func(_m: float) -> void: _refresh_money())
 	city.economy.month_closed.connect(func(r: Dictionary) -> void:
 		_on_notified("Monthly report: %s net" % K.signed_money(r.net), "good" if float(r.net) >= 0 else "warning"))

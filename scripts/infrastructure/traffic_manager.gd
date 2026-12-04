@@ -47,6 +47,8 @@ var _origins: Array[Dictionary] = []  # {cell:int, workers:float}
 var _dests: Array[Dictionary] = []    # {cell:int, jobs:float}
 var _contrib: Dictionary = {}         # origin cell -> {cells: PackedInt32Array, flows: PackedFloat32Array, minutes: float, workers: float, routes: Array}
 var _cursor := 0
+var _queue := 0                       # origins still to route (worked off a little every frame)
+const FRAME_BUDGET_USEC := 1500       # time per frame for routing in normal play
 var _dirty := true
 var _refresh_days := 0
 
@@ -60,6 +62,8 @@ func setup(p_city: City) -> void:
 	_penalty.resize(_w * _h)
 	_dist.resize(_w * _h)
 	_parent.resize(_w * _h)
+	_dist.fill(1 << 30)   # kept "unvisited"; each search resets only the cells it touched
+	_parent.fill(-1)
 	for s in [city.buildings.building_added, city.buildings.building_removed, city.buildings.building_moved]:
 		(s as Signal).connect(func(_b: Building) -> void: _dirty = true)
 
@@ -131,13 +135,29 @@ func daily() -> void:
 		_rebuild_network()
 		_dirty = false
 		# Recompute everything right away after the network changed (small cities) or spread it out.
-		var n := mini(_origins.size(), 60)
-		for i in n:
-			_route_next()
+		_queue = mini(_origins.size(), 60)
 	else:
-		for i in mini(ORIGINS_PER_DAY, _origins.size()):
+		_queue += mini(ORIGINS_PER_DAY, _origins.size())
+	_queue = mini(_queue, maxi(_origins.size(), 1) * 2)
+	if city.sync_simulation:
+		# Tools stepping many days at once (tests, CityBot): route everything now.
+		while _queue > 0:
 			_route_next()
+			_queue -= 1
 	_sum()
+
+
+## Normal play: route a few origins per frame within a small time budget, so the work never
+## lands on one frame (it used to take ~40 ms on a laptop at once).
+func _process(_delta: float) -> void:
+	if _queue <= 0 or city == null:
+		return
+	var t0 := Time.get_ticks_usec()
+	while _queue > 0 and Time.get_ticks_usec() - t0 < FRAME_BUDGET_USEC:
+		_route_next()
+		_queue -= 1
+	if _queue <= 0:
+		_sum()
 
 
 func _idx(c: Vector2i) -> int:
@@ -212,8 +232,8 @@ func _route_next() -> void:
 
 ## Dijkstra (Dial's bucket queue) from one origin; spreads its workers over the best workplaces.
 func _route_origin(start: int, workers: float) -> void:
-	_dist.fill(1 << 30)
-	_parent.fill(-1)
+	var touched := PackedInt32Array()
+	touched.append(start)
 	var buckets: Array[Array] = []
 	for i in BUCKETS:
 		buckets.append([])
@@ -244,6 +264,8 @@ func _route_origin(start: int, workers: float) -> void:
 				continue
 			var nd := cost + (COST_AVENUE if kind == 2 else COST_ROAD) + _penalty[n]
 			if nd < _dist[n]:
+				if _dist[n] >= (1 << 30):
+					touched.append(n)
 				_dist[n] = nd
 				_parent[n] = cur
 				buckets[nd % BUCKETS].append(n)
@@ -259,6 +281,7 @@ func _route_origin(start: int, workers: float) -> void:
 	var entry := {"cells": PackedInt32Array(), "flows": PackedFloat32Array(), "minutes": 0.0, "workers": workers, "routes": []}
 	if scored.is_empty():
 		_contrib[start] = entry
+		_reset(touched)
 		return
 	scored.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
 	scored.resize(mini(scored.size(), DESTINATIONS_PER_ORIGIN))
@@ -291,6 +314,13 @@ func _route_origin(start: int, workers: float) -> void:
 	entry.flows = flows
 	entry.minutes = MINUTES_FIXED + minutes_sum / maxf(workers, 0.001)
 	_contrib[start] = entry
+	_reset(touched)
+
+
+func _reset(touched: PackedInt32Array) -> void:
+	for i in touched:
+		_dist[i] = 1 << 30
+		_parent[i] = -1
 
 
 func _sum() -> void:
