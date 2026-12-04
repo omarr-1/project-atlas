@@ -7,12 +7,23 @@ extends Node3D
 ## a few hundred walkers cost only four draw calls. Their number follows the population.
 ## Walkers stay on one side of the street, pick a random way at each junction and
 ## swing their legs and arms while they walk. Hidden when the camera is far away.
+## Close to the camera, walkers (and always the named characters) are drawn as animated
+## Kenney Mini Characters instead ("avatars", a small pool reassigned twice a second).
 
 const MAX_PEOPLE := 220
 const SPEED := 1.4             # m/s at game speed 1
 const SIDEWALK := 1.62         # distance from the road centre line
 const HIDE_DISTANCE := 230.0   # camera distance above which walkers are not drawn
 const SCALE := 1.15            # a little bigger than life so they read from the city camera
+const AVATARS := 32            # animated characters near the camera
+const AVATAR_HEIGHT := 2.0     # metres (same as the blocky walkers × SCALE)
+const AVATAR_RANGE := 70.0     # only walkers this close to the camera focus get one
+const CITIZEN_MODELS := ["character-female-a", "character-male-a", "character-female-b", "character-male-b",
+	"character-female-c", "character-male-c", "character-female-d", "character-male-d", "character-female-e",
+	"character-male-e", "character-female-f", "character-male-f"]
+## One model per NpcManager character (same order).
+const NPC_MODELS := ["character-worker", "character-female-b", "character-male-c", "character-female-d",
+	"character-male-e", "character-female-f"]
 
 const SHIRTS := [Color(0.85, 0.25, 0.22), Color(0.2, 0.45, 0.85), Color(0.95, 0.8, 0.25), Color(0.25, 0.65, 0.4),
 	Color(0.92, 0.92, 0.9), Color(0.35, 0.35, 0.4), Color(0.85, 0.5, 0.2), Color(0.6, 0.35, 0.7), Color(0.4, 0.75, 0.8)]
@@ -36,6 +47,9 @@ var _bubble_timer := 2.0
 var _ring: MeshInstance3D
 var _next_id := 1
 var _npcs_spawned := false
+var _avatar_pool: Array[Dictionary] = []   # {node, anim, model, person}
+var _avatar_timer := 0.0
+var _scenes: Dictionary = {}
 ## id of the clicked walker (-1 = none).
 var selected_id := -1
 
@@ -139,6 +153,11 @@ func _process(delta: float) -> void:
 	if far:
 		return
 	if mult <= 0.0:
+		_avatar_timer -= delta
+		if _avatar_timer <= 0.0:
+			_avatar_timer = 0.5
+			_assign_avatars()
+		_upload()
 		_update_overlays(delta)
 		return
 	var grid := city.buildings.grid
@@ -168,12 +187,79 @@ func _process(delta: float) -> void:
 		p.pos = (p.pos as Vector3).lerp(target, k)
 		p.yaw = lerp_angle(float(p.yaw), atan2(dir.x, dir.z), k)
 		p.phase = float(p.phase) + step * float(p.speed) * 4.2
+	_avatar_timer -= delta
+	if _avatar_timer <= 0.0:
+		_avatar_timer = 0.5
+		_assign_avatars()
 	_upload()
 	_update_overlays(delta)
 
 
+# ---------------------------------------------------------------- animated avatars
+func _scene(model: String) -> PackedScene:
+	if not _scenes.has(model):
+		var path := "res://assets/people/%s.glb" % model
+		_scenes[model] = load(path) if ResourceLoader.exists(path) else null
+	return _scenes[model]
+
+
+func _model_of(p: Dictionary) -> String:
+	if p.has("npc"):
+		return NPC_MODELS[int(p.hat) % NPC_MODELS.size()]
+	return CITIZEN_MODELS[int(p.id) % CITIZEN_MODELS.size()]
+
+
+## Which walkers get an animated avatar: the named characters, then the nearest to the camera.
+func _assign_avatars() -> void:
+	if _scene(CITIZEN_MODELS[0]) == null:
+		return
+	var focus := city.camera_rig.target
+	var near: Array = []
+	for i in _people.size():
+		var p := _people[i]
+		var d := (p.pos as Vector3).distance_to(focus)
+		if p.has("npc") or d < AVATAR_RANGE:
+			near.append([-1.0 if p.has("npc") else d, int(p.id)])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var wanted := {}
+	for e: Array in near.slice(0, AVATARS):
+		wanted[int(e[1])] = true
+	# Free avatars whose walker is gone or no longer wanted.
+	var by_person := {}
+	for av in _avatar_pool:
+		if wanted.has(int(av.person)):
+			by_person[int(av.person)] = av
+		else:
+			(av.node as Node3D).queue_free()
+	_avatar_pool.clear()
+	for id: int in wanted:
+		if by_person.has(id):
+			_avatar_pool.append(by_person[id])
+			continue
+		var p := person(id)
+		var scene := _scene(_model_of(p))
+		if scene == null:
+			continue
+		var node := scene.instantiate() as Node3D
+		add_child(node)
+		var anim: AnimationPlayer = null
+		var aps := node.find_children("*", "AnimationPlayer", true, false)
+		if not aps.is_empty():
+			anim = aps[0]
+			anim.play("walk")
+			anim.seek(randf() * 0.8)
+		_avatar_pool.append({"node": node, "anim": anim, "person": id})
+	_avatar_ids.clear()
+	for av in _avatar_pool:
+		_avatar_ids[int(av.person)] = av
+
+
+var _avatar_ids: Dictionary = {}   # person id -> avatar
+
+
 func _upload() -> void:
 	var n := _people.size()
+	var walking := city.clock.speed > 0 or city.showcase
 	for layer: MultiMeshInstance3D in [_torso, _head, _leg_l, _leg_r]:
 		layer.multimesh.visible_instance_count = n
 	var recolor := _colors_dirty
@@ -183,6 +269,23 @@ func _upload() -> void:
 		if recolor:
 			_paint(i, p)
 		var base := Transform3D(Basis(Vector3.UP, float(p.yaw)).scaled(Vector3.ONE * SCALE), p.pos)
+		var av: Dictionary = _avatar_ids.get(int(p.id), {})
+		if not av.is_empty():
+			# Drawn by its animated avatar: hide the blocky body.
+			var node := av.node as Node3D
+			node.transform = Transform3D(Basis(Vector3.UP, float(p.yaw)).scaled(Vector3.ONE * _avatar_scale()), p.pos)
+			var anim := av.anim as AnimationPlayer
+			if anim:
+				var clip := "walk" if walking else "idle"
+				if anim.current_animation != clip:
+					anim.play(clip)
+				anim.speed_scale = float(p.speed) * (minf(float(SimClock.SPEEDS[city.clock.speed]), 3.0) if not city.showcase else 1.0) if walking else 1.0
+			var hidden := Transform3D(Basis().scaled(Vector3.ZERO), p.pos)
+			for layer: MultiMeshInstance3D in [_torso, _head, _leg_l, _leg_r]:
+				layer.multimesh.set_instance_transform(i, hidden)
+			if p.has("npc"):
+				_hat.multimesh.set_instance_transform(int(p.hat), Transform3D(Basis().scaled(Vector3.ZERO), p.pos))
+			continue
 		var swing := sin(float(p.phase)) * 0.55
 		var bob := absf(cos(float(p.phase))) * 0.05
 		_torso.multimesh.set_instance_transform(i, base * Transform3D(Basis(), Vector3(0, 1.12 + bob, 0)))
@@ -363,3 +466,19 @@ func _update_overlays(delta: float) -> void:
 		_bubbles[slot].text = "\"%s\"" % city.npcs.thought_for(p.who)
 		_bubbles[slot].visible = true
 		return
+
+
+static var _avatar_scale_cache := 0.0
+
+
+## Scale that makes a Mini Character AVATAR_HEIGHT metres tall.
+func _avatar_scale() -> float:
+	if _avatar_scale_cache <= 0.0:
+		var sc := _scene(CITIZEN_MODELS[0])
+		var h := 1.0
+		if sc:
+			var n := sc.instantiate() as Node3D
+			h = BuildingVisuals.local_aabb(n).size.y
+			n.free()
+		_avatar_scale_cache = AVATAR_HEIGHT / maxf(h, 0.1)
+	return _avatar_scale_cache

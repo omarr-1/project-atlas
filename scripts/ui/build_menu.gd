@@ -48,6 +48,9 @@ func setup(p_city: City) -> void:
 			else:
 				city.construction.select_tool(tool)
 			_close_tray(), t[2], tool_color)
+		var tool_icon: String = {ConstructionController.Tool.SELECT: "zoomIn", ConstructionController.Tool.DEMOLISH: "trashcan"}.get(t[1], "")
+		if tool_icon != "":
+			K.with_icon(b, tool_icon, 18)
 		_tool_buttons[tool] = b
 		h.add_child(b)
 	h.add_child(VSeparator.new())

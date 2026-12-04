@@ -58,6 +58,12 @@ Menu → Settings → **Graphics quality** and pick *Low* (no ambient occlusion,
 - The forest is now made of real 3D trees (pines in the north, leafy trees and autumn colours in the south,
   bushes and rocks). Land you buy keeps some of its trees until you build there.
 
+### Kenney asset upgrade (build 11)
+- Roads use Kenney City Kit (Roads) tiles: proper sidewalks, curved bends, rounded dead-ends.
+- Walkers near the camera (and the named characters) are animated Kenney Mini Characters.
+- New interface sounds (clicks, open/close, success, errors) and icons on the main buttons.
+- Bank and Hotel use Kenney Modular Buildings towers.
+
 ## Controls
 | Action | Keys |
 |---|---|
@@ -72,6 +78,7 @@ Menu → Settings → **Graphics quality** and pick *Low* (no ambient occlusion,
 | Dashboard | Tab |
 
 ## Credits
-3D models: Kenney City Kit (Suburban, Commercial, Industrial), Car Kit, Nature Kit and Space Kit — www.kenney.nl (CC0).
+3D models: Kenney City Kit (Suburban, Commercial, Industrial), Car Kit, Nature Kit, Space Kit, City Kit (Roads), Mini Characters and Modular Buildings;
+Interface Sounds and Game Icons — www.kenney.nl (CC0).
 Fonts: Boldonse and Outfit (SIL Open Font License, see assets/fonts/*-OFL.txt).
 Everything else (code, procedural buildings, sounds, music) made for this project.

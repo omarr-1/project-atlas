@@ -44,6 +44,9 @@ MODELS = {
     "cafe": ("commercial", ["building-c", "building-e"], 0.88, 0.9),
     "shopping_mall": ("commercial", ["building-n", "building-j"], 0.95, 0.9),
     "robotics_factory": ("industrial", ["building-d", "building-e"], 0.92, 1.0),
+    # Kenney Modular Buildings samples
+    "bank": ("modular", ["building-sample-tower-a", "building-sample-tower-b"], 0.85, 1.0),
+    "hotel": ("modular", ["building-sample-tower-c", "building-sample-tower-d"], 0.85, 1.1),
     # Tech (Kenney Space Kit)
     "startup_hub": ("tech", ["hangar_smallA", "hangar_roundA"], 0.9, 2.2),
     "research_lab": ("tech", ["hangar_roundGlass"], 0.95, 2.0),

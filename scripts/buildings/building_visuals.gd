@@ -61,6 +61,10 @@ static func build(def: BuildingDef, seed_value: int = 0, road_mask: int = 0) -> 
 		_imported(root, def, scene, w, d)
 		return root
 	if def.visual == &"road":
+		if road_mask & 16 == 0 and StylesCivic.has_road_kit():
+			# Kenney road tile + street lamp (not merged: the tile is a textured mesh).
+			StylesCivic.road(root, w, road_mask & 15, false)
+			return root
 		var key := "road|%.1f|%d" % [w, road_mask]
 		if VisualKit._merged_cache.has(key):
 			VisualKit.merge_static(root, key)

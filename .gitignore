@@ -5,3 +5,7 @@
 atlas_log.txt
 tools/__pycache__/
 *.tmp
+
+# Downloaded Kenney packs (unpacked parts live in assets/)
+kenney_*.zip
+atlas_build*.zip

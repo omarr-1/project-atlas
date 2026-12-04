@@ -27,14 +27,22 @@ func _ready() -> void:
 		music_volume = float(cfg.get_value("audio", "music", 0.5))
 
 
+## Plays res://audio/sfx/<name>.ogg. Variants <name>_2.ogg, <name>_3.ogg ... are picked at random.
 func play(name: String, pitch_jitter: float = 0.05) -> void:
-	var stream: AudioStream = _cache.get(name)
-	if stream == null:
-		var path := SFX_DIR + name + ".ogg"
-		if not ResourceLoader.exists(path):
-			return
-		stream = load(path)
-		_cache[name] = stream
+	if not _cache.has(name):
+		var list: Array[AudioStream] = []
+		var i := 1
+		while true:
+			var path := SFX_DIR + name + ("" if i == 1 else "_%d" % i) + ".ogg"
+			if not ResourceLoader.exists(path):
+				break
+			list.append(load(path))
+			i += 1
+		_cache[name] = list
+	var streams: Array[AudioStream] = _cache[name]
+	if streams.is_empty():
+		return
+	var stream: AudioStream = streams[randi() % streams.size()]
 	var p := _players[_next]
 	_next = (_next + 1) % _players.size()
 	p.stream = stream

@@ -1,6 +1,8 @@
-[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/construction/building_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/buildings/modular/building-sample-tower-a.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/buildings/modular/building-sample-tower-b.glb" id="m1"]
 
 [resource]
 script = ExtResource("1")
@@ -40,3 +42,6 @@ material_cost = 42
 build_days = 0
 culture = 0.0
 effects = {}
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1")])
+model_fill = 0.85
+model_height = 1.0

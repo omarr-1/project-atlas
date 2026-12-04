@@ -159,11 +159,13 @@ func _build_top_bar() -> void:
 	bv.add_child(_date)
 	bh.add_child(bv)
 	left.add_child(badge)
-	var speeds := ["II", ">", ">>", ">>>"]
+	var speeds := ["", "", "", ""]
+	var speed_icons := ["pause", "right", "fastForward", "next"]
 	for i in 4:
 		var s := i
 		var b := K.button(speeds[i], func() -> void: city.clock.set_speed(s), ["Pause (Space)", "Normal speed (1)", "Fast (2)", "Very fast (3)"][i], K.BTN_GREEN)
 		b.custom_minimum_size = Vector2(46, 46)
+		K.with_icon(b, speed_icons[i], 22)
 		_speed_buttons.append(b)
 		left.add_child(b)
 	# Right: resource pills, then the dashboard and menu buttons.
@@ -191,9 +193,11 @@ func _build_top_bar() -> void:
 	right.add_child(gap)
 	dashboard_button = K.button("Dashboard", func() -> void: dashboard.toggle(), "City dashboard (Tab)", K.BTN_ORANGE)
 	dashboard_button.custom_minimum_size.y = 46
+	K.with_icon(dashboard_button, "barsVertical", 18)
 	right.add_child(dashboard_button)
 	var mb := K.button("Menu", func() -> void: dialogs.show_pause_menu(), "Pause menu (Esc)", K.BTN_GREY)
 	mb.custom_minimum_size.y = 46
+	K.with_icon(mb, "menuGrid", 18)
 	right.add_child(mb)
 
 

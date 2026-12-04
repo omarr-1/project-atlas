@@ -33,7 +33,9 @@ func setup(p_city: City) -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
-	head.add_child(K.button("Close", func() -> void: visible = false, "Close (Tab / Esc)", K.BTN_RED))
+	head.add_child(K.button("Close", func() -> void:
+		visible = false
+		Sound.play("close"), "Close (Tab / Esc)", K.BTN_RED))
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(1176, 600)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -46,12 +48,15 @@ func setup(p_city: City) -> void:
 
 func toggle() -> void:
 	visible = not visible
+	Sound.play("open" if visible else "close")
 	if visible:
 		_rebuild()
 
 
 func open_page(p: String) -> void:
 	page = p
+	if not visible:
+		Sound.play("open")
 	visible = true
 	_rebuild()
 

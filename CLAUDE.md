@@ -85,6 +85,13 @@ Full design: `docs/ARCHITECTURE.md`. Player guide: `README.md`.
   _scatter_nature puts removable groups on each newly owned district once.
 - Category.TECH (8): taxed with commercial income (×2.2 per worker, ×4 for small-staff data centres).
 
+- Roads: StylesCivic._road_tile picks a Kenney tile by mask (ROAD_TILES + _turn rotates CCW: E->N->W->S),
+  meshes darkened; BuildingVisuals skips the merge cache for kit roads. Avenues (mask bit 16) stay procedural.
+- Pedestrians: up to AVATARS animated Mini Characters (assets/people) for NPCs + walkers near the camera;
+  their blocky MultiMesh instances are scaled to zero. Reassigned every 0.5 s.
+- Sound.play(name) picks randomly among name.ogg, name_2.ogg, ... UIKit.with_icon(button, "icon") uses
+  assets/ui/icons (Kenney Game Icons, white); set_active tints icons dark.
+
 ## Gotchas
 - Static/const can't hold class_name refs in const → use preload(...) (see `const K := preload(...)`).
 - Typed-inference warnings are errors in this setup: annotate `var x: T = dict[...]`.

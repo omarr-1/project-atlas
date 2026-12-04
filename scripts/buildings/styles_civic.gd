@@ -109,7 +109,85 @@ static func lamp_material() -> ShaderMaterial:
 
 
 ## `avenue`: four lanes with a planted median on straight pieces.
+## Kenney City Kit (Roads) tiles: base model -> the connection mask it has unrotated
+## (bits: 1 = north/-Z, 2 = east/+X, 4 = south/+Z, 8 = west/-X).
+const ROAD_TILES := {
+	"road-straight": 10, "road-bend": 12, "road-intersection": 14, "road-crossroad": 15, "road-end-round": 2,
+}
+static var _road_scenes: Dictionary = {}
+
+
+## Mask after turning a tile 90° counter-clockwise (seen from above): E->N, N->W, W->S, S->E.
+static func _turn(m: int) -> int:
+	var out := 0
+	if m & 2: out |= 1
+	if m & 1: out |= 8
+	if m & 8: out |= 4
+	if m & 4: out |= 2
+	return out
+
+
+## Places the kit tile that matches `mask`; returns false if the kit is missing.
+static func _road_tile(root: Node3D, w: float, mask: int) -> bool:
+	var want := mask
+	if want == 0:
+		want = 10
+	var links := 0
+	for bit in [1, 2, 4, 8]:
+		if want & bit:
+			links += 1
+	var tile := "road-straight" if links == 2 and (want == 5 or want == 10) else \
+		("road-bend" if links == 2 else ("road-intersection" if links == 3 else ("road-crossroad" if links == 4 else "road-end-round")))
+	if not _road_scenes.has(tile):
+		var path := "res://assets/roads/kit/%s.glb" % tile
+		_road_scenes[tile] = load(path) if ResourceLoader.exists(path) else null
+	var scene: PackedScene = _road_scenes[tile]
+	if scene == null:
+		return false
+	var m := int(ROAD_TILES[tile])
+	var k := 0
+	while m != want and k < 4:
+		m = _turn(m)
+		k += 1
+	if not _road_meshes.has(tile):
+		var tmp := scene.instantiate()
+		var mis := tmp.find_children("*", "MeshInstance3D", true, false)
+		var src: Mesh = (mis[0] as MeshInstance3D).mesh if not mis.is_empty() else null
+		if src:
+			# The kit's palette is pale blue-grey; darken it to read as asphalt next to the city.
+			src = src.duplicate()
+			for i in src.get_surface_count():
+				var mat := src.surface_get_material(i) as StandardMaterial3D
+				if mat:
+					mat = mat.duplicate() as StandardMaterial3D
+					mat.albedo_color = Color(0.72, 0.71, 0.7)
+					mat.roughness = 0.92
+					src.surface_set_material(i, mat)
+		_road_meshes[tile] = src
+		tmp.free()
+	var mesh: Mesh = _road_meshes[tile]
+	if mesh == null:
+		return false
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.transform = Transform3D(Basis(Vector3.UP, k * PI * 0.5).scaled(Vector3(w, w, w) * 1.002), Vector3(0, 0.005, 0))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	return true
+
+
+static var _road_meshes: Dictionary = {}
+
+
+## True when the Kenney road tiles are in the project (avenues stay procedural).
+static func has_road_kit() -> bool:
+	return ResourceLoader.exists("res://assets/roads/kit/road-straight.glb")
+
+
 static func road(root: Node3D, w: float, mask: int, avenue: bool = false) -> void:
+	if not avenue and _road_tile(root, w, mask):
+		_street_lamp(root, w, mask)
+		return
 	var asphalt := K.mat(Color(0.2, 0.21, 0.23), 0.92)
 	var walk := K.mat(Color(0.7, 0.69, 0.67), 0.9)
 	var line := K.mat(Color(0.95, 0.95, 0.9), 0.6)
@@ -134,6 +212,8 @@ static func road(root: Node3D, w: float, mask: int, avenue: bool = false) -> voi
 	var straight_ns := mask == 5 or mask == 1 or mask == 4
 	var straight_ew := mask == 10 or mask == 2 or mask == 8
 	if straight_ns or straight_ew:
+		_street_lamp(root, w, mask)
+	if false:
 		var pole := K.mat(Color(0.3, 0.32, 0.35), 0.6, 0.4)
 		var lp := Vector3(h - 0.12, 0, 0) if straight_ns else Vector3(0, 0, h - 0.12)
 		K.box(root, Vector3(0.12, 3.2, 0.12), lp, pole)
@@ -180,6 +260,21 @@ static func road(root: Node3D, w: float, mask: int, avenue: bool = false) -> voi
 						K.box(root, Vector3(0.3, 0.11, 0.6), Vector3(off, 0, p.z), line)
 					else:
 						K.box(root, Vector3(0.6, 0.11, 0.3), Vector3(p.x, 0, off), line)
+
+
+## Street lamp on straight pieces (the head glows at night).
+static func _street_lamp(root: Node3D, w: float, mask: int) -> void:
+	var h := w * 0.5
+	var straight_ns := mask == 5 or mask == 1 or mask == 4
+	var straight_ew := mask == 10 or mask == 2 or mask == 8 or mask == 0
+	if not (straight_ns or straight_ew):
+		return
+	var pole := K.mat(Color(0.3, 0.32, 0.35), 0.6, 0.4)
+	var lp := Vector3(h - 0.18, 0, 0) if straight_ns else Vector3(0, 0, h - 0.18)
+	K.box(root, Vector3(0.12, 3.2, 0.12), lp, pole)
+	var arm := Vector3(-0.45, 0, 0) if straight_ns else Vector3(0, 0, -0.45)
+	K.box(root, Vector3(0.9, 0.08, 0.1) if straight_ns else Vector3(0.1, 0.08, 0.9), lp + arm + Vector3(0, 3.12, 0), pole)
+	K.box(root, Vector3(0.36, 0.1, 0.22) if straight_ns else Vector3(0.22, 0.1, 0.36), lp + arm * 1.9 + Vector3(0, 3.02, 0), StylesCivic.lamp_material())
 
 
 static func university(root: Node3D, def: BuildingDef, w: float, d: float, rng: RandomNumberGenerator) -> void:

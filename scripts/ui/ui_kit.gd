@@ -131,6 +131,12 @@ static func set_active(b: Button, on: bool) -> void:
 	var c := Color(0.99, 0.97, 0.9) if on else base
 	b.add_theme_stylebox_override("normal", button_box(c))
 	b.add_theme_stylebox_override("hover", button_box(c.lightened(0.15)))
+	# White icons would vanish on the white "active" state: tint them dark there.
+	for k in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"]:
+		if on:
+			b.add_theme_color_override(k, TEXT)
+		else:
+			b.remove_theme_color_override(k)
 
 
 static func theme() -> Theme:
@@ -272,6 +278,17 @@ static func button(text: String, cb: Callable, tooltip: String = "", c: Color = 
 		tw.tween_property(b, "scale", Vector2(0.94, 0.94), 0.05)
 		tw.tween_property(b, "scale", Vector2.ONE, 0.09)
 		cb.call())
+	return b
+
+
+## Puts a Kenney Game Icon (assets/ui/icons/<name>.png, white) on a button.
+static func with_icon(b: Button, name: String, size: int = 20) -> Button:
+	var path := "res://assets/ui/icons/%s.png" % name
+	if ResourceLoader.exists(path):
+		b.icon = load(path)
+		b.add_theme_constant_override("icon_max_width", size)
+		b.add_theme_constant_override("h_separation", 6)
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if b.text != "" else HORIZONTAL_ALIGNMENT_CENTER
 	return b
 
 
