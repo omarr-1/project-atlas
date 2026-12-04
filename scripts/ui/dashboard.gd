@@ -222,10 +222,10 @@ func _page_population() -> void:
 			continue
 		l.add_child(K.stat_row("   jobs in " + cat, K.num(float(p.jobs_by_category[cat]))))
 	l.add_child(HSeparator.new())
-	l.add_child(K.label("Zone demand", 18))
+	l.add_child(K.label("What people want", 18))
 	for k: String in p.demand:
 		var row := K.hbox(10)
-		var n := K.label(k.capitalize(), 15, K.MUTED)
+		var n := K.label({"residential": "More homes", "commercial": "More shops", "industrial": "More jobs"}.get(k, k.capitalize()), 15, K.MUTED)
 		n.custom_minimum_size.x = 110
 		row.add_child(n)
 		row.add_child(K.bar(float(p.demand[k]), 100, {"residential": Color(0.35, 0.9, 0.4), "commercial": Color(0.3, 0.6, 1.0), "industrial": Color(1.0, 0.75, 0.25)}[k], 220))
@@ -501,6 +501,8 @@ func _page_culture() -> void:
 func _page_rivals() -> void:
 	var dip := city.diplomacy
 	_title("Rival cities", "Three neighbouring civilizations compete with you for wonders, culture and wealth. Trade, sign pacts, threaten or fight.")
+	if not dip.noticed():
+		_content.add_child(K.label("Your town is still small: the rival cities will start paying attention (deals, demands, wars) at %d citizens." % int(DiplomacyManager.NOTICE_POPULATION), 15, K.WARN, true))
 	var top := K.hbox(18)
 	_content.add_child(top)
 	top.add_child(RegionMap.new(city))

@@ -127,12 +127,8 @@ func _new_city() -> void:
 		if y != HIGHWAY_ROW:
 			buildings.place(road, Vector2i(45, y), 0, false)
 	buildings.place(Catalog.get_building(&"town_hall"), Vector2i(41, 46), 0, false)
-	# A small hamlet along the highway: zoned homes on both sides.
-	var cells: Array[Vector2i] = []
-	for x in range(31, 39):
-		cells.append(Vector2i(x, HIGHWAY_ROW - 1))
-		cells.append(Vector2i(x, HIGHWAY_ROW + 1))
-	zoning.paint(cells, ZoningManager.Zone.RESIDENTIAL)
+	# A small hamlet along the highway. (Zoning is no longer part of the game: players place
+	# homes and shops themselves, like buildings in a village builder.)
 	var house := Catalog.get_building(&"house_small")
 	for x in [32, 34, 36]:
 		var a := buildings.place(house, Vector2i(x, HIGHWAY_ROW - 1), 0, false)
@@ -158,7 +154,9 @@ func _on_day(_day: int) -> void:
 	population.count_capacity()
 	resources.daily()
 	environment.daily()
-	commute.daily()
+	# Commuting is the most expensive daily step and changes slowly: every other day.
+	if clock.day % 2 == 0 or commute.commuters == 0:
+		commute.daily()
 	population.daily()
 	economy.daily()
 	culture.daily()

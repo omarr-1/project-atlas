@@ -20,6 +20,12 @@ var city: City
 var rivals: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 var _last_proposal_month := -1
+## Rivals ignore small towns: no proposals, demands or wars until the city has this many citizens.
+const NOTICE_POPULATION := 300.0
+
+
+func noticed() -> bool:
+	return city.population.population >= NOTICE_POPULATION or city.population.peak_population >= NOTICE_POPULATION
 
 
 func setup(p_city: City) -> void:
@@ -296,13 +302,13 @@ func monthly() -> void:
 		r.relation = clampf(float(r.relation), -100.0, 100.0)
 		if r.at_war:
 			_battle(r)
-		elif float(r.relation) <= -80.0 or (d.personality == &"warlord" and float(r.relation) < -50.0 \
+		elif noticed() and float(r.relation) <= -80.0 or (d.personality == &"warlord" and float(r.relation) < -50.0 \
 				and float(r.military) > player_defense() * 1.2 and _rng.randf() < 0.3):
 			_start_war(r)
 		if city.culture.winner == &"" and float(r.culture_total) >= CultureManager.CULTURE_VICTORY:
 			city.culture.winner = r.id
 			city.culture.culture_victory.emit(r.id)
-	if month != _last_proposal_month and not city.tutorial_active and _rng.randf() < 0.45:
+	if noticed() and month != _last_proposal_month and not city.tutorial_active and _rng.randf() < 0.45:
 		_last_proposal_month = month
 		_make_proposal()
 	changed.emit()

@@ -194,14 +194,16 @@ var _scattered: Array[Rect2i] = []   # districts that already got their nature g
 
 
 func _build_forest(rng: RandomNumberGenerator) -> void:
-	var by_model: Dictionary = {}   # model -> Array[Transform3D]
+	# Grouped by (model, area) so the camera can skip areas it doesn't see. The ring near the
+	# city uses every model and casts shadows; the far ring uses only low-poly models and no
+	# shadows (that's most of the trees, and shadows would double their cost).
+	var by_key: Dictionary = {}   # "model|area" -> Array[Transform3D]
 	var hw_z := grid.cell_to_world(Vector2i(0, 48)).z
 	var river_x := grid.cell_to_world(Vector2i(60, 0)).x
 	var R := 1000.0
-	# Fewer trees on low graphics quality (0 = low, 1 = medium, 2 = high).
-	var count := [14000, 24000, 32000][clampi(Game.graphics_quality, 0, 2)] as int
+	var NEAR := 380.0
+	var count := [9000, 15000, 22000][clampi(Game.graphics_quality, 0, 2)] as int
 	for i in count:
-		# Denser near the map, where the camera usually looks.
 		var a := rng.randf() * TAU
 		var dist := 250.0 + (R - 250.0) * pow(rng.randf(), 1.4)
 		var p := Vector3(cos(a) * dist, 0, sin(a) * dist)
@@ -217,41 +219,40 @@ func _build_forest(rng: RandomNumberGenerator) -> void:
 			continue
 		elif absf(p.x - river_x) < 14:
 			continue
-		# Clumps via low-frequency noise; meadows stay open.
 		var clump := sin(p.x * 0.018) * cos(p.z * 0.022) + sin((p.x + p.z) * 0.007) * 0.5
 		if clump + rng.randf() * 0.9 < 0.15:
 			continue
+		var near := maxf(absf(p.x), absf(p.z)) < NEAR
 		var kind := rng.randf()
 		var model: String
 		var metres: float
-		if kind < 0.05:
+		if near and kind < 0.05:
 			model = NatureKit.ROCKS[rng.randi() % 3]
 			metres = rng.randf_range(1.0, 3.0)
-		elif kind < 0.16:
+		elif near and kind < 0.14:
 			model = NatureKit.BUSHES[rng.randi() % 3]
 			metres = rng.randf_range(1.0, 1.8)
 		else:
-			# Pines dominate in the north (negative z), leafy trees in the south; some autumn.
 			var pine_chance := clampf(0.45 - p.z / 1600.0, 0.15, 0.85)
-			if rng.randf() < pine_chance:
-				model = NatureKit.PINES[rng.randi() % NatureKit.PINES.size()]
-				metres = rng.randf_range(7.0, 12.0)
-			elif rng.randf() < 0.18:
-				model = NatureKit.FALL[rng.randi() % NatureKit.FALL.size()]
-				metres = rng.randf_range(6.0, 9.0)
-			else:
-				model = NatureKit.LEAFY[rng.randi() % NatureKit.LEAFY.size()]
-				metres = rng.randf_range(6.0, 9.5)
+			var pine := rng.randf() < pine_chance
+			var fall := not pine and rng.randf() < 0.18
+			var pool: Array = (NatureKit.PINES if pine else (NatureKit.FALL if fall else NatureKit.LEAFY)) if near else \
+				(NatureKit.FAR_PINES if pine else (NatureKit.FAR_FALL if fall else NatureKit.FAR_LEAFY))
+			model = pool[rng.randi() % pool.size()]
+			metres = rng.randf_range(7.0, 12.0) if pine else rng.randf_range(6.0, 9.5)
 		var s := metres / NatureKit.height(model)
-		if not by_model.has(model):
-			by_model[model] = [] as Array[Transform3D]
-		(by_model[model] as Array[Transform3D]).append(Transform3D(
+		var area := "near" if near else ("%d%d" % [1 if p.x > 0 else 0, 1 if p.z > 0 else 0])
+		var key := model + "|" + area
+		if not by_key.has(key):
+			by_key[key] = [] as Array[Transform3D]
+		(by_key[key] as Array[Transform3D]).append(Transform3D(
 			Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.15), s)), p))
-	for model: String in by_model:
+	for key: String in by_key:
+		var model := key.get_slice("|", 0)
 		var mesh := NatureKit.mesh(model)
 		if mesh == null:
 			continue
-		var xforms: Array[Transform3D] = by_model[model]
+		var xforms: Array[Transform3D] = by_key[key]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = mesh
@@ -259,10 +260,10 @@ func _build_forest(rng: RandomNumberGenerator) -> void:
 		for i in xforms.size():
 			mm.set_instance_transform(i, xforms[i])
 		var mmi := MultiMeshInstance3D.new()
-		mmi.name = "Forest_" + model
+		mmi.name = "Forest_" + key.replace("|", "_")
 		mmi.multimesh = mm
-		# Small things cast no shadow (cheaper).
-		if model in NatureKit.BUSHES or model in NatureKit.ROCKS:
+		var near_key := key.ends_with("|near")
+		if not near_key or model in NatureKit.BUSHES or model in NatureKit.ROCKS:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 

@@ -1,11 +1,24 @@
 class_name Tutorial
 extends PanelContainer
-## Guided introduction for new mayors. A memo on the left walks through the basics one step
-## at a time; each step finishes by itself when the player does the thing (or with "Next"),
-## and a pulsing drafting mark points at the button to use. Events and rival envoys are held
-## back until the tutorial ends. Started from the main menu or on the very first new city.
+## Tutorial for new mayors, in two parts:
+##  1. Story intro: a few illustrated cards over a dimmed city explain what the game is about
+##     (the game is paused meanwhile).
+##  2. Guided steps: a memo on the left asks for one action at a time, a big bouncing arrow
+##     points at the button to press, and each step finishes by itself when the player does it.
+## Events and rival envoys are held back until the tutorial ends. Started from the main menu
+## or on the very first new city.
 
 const K := preload("res://scripts/ui/ui_kit.gd")
+
+## Intro cards: title, text, big icon (GameIcon kind or "@" + Kenney icon), banner colour.
+const CARDS := [
+	["Welcome, Mayor!", "You are the new mayor of a tiny town by the river. Your mission: grow it into a great city that people love to live in.", "star", Color(0.95, 0.6, 0.15)],
+	["Build your city", "Place HOMES so citizens can move in, and BUSINESS buildings for jobs and money. Every building needs a ROAD.", "@home", Color(0.35, 0.7, 0.3)],
+	["Keep it running", "Homes and shops need power, water and food. The SUPPLIES meter at the top shows how much is covered. Keep it at 100%!", "crate", Color(0.95, 0.72, 0.12)],
+	["Happy citizens", "Schools, clinics and parks make people happy. Happy cities grow faster and pay more taxes.", "smile", Color(0.45, 0.5, 0.95)],
+	["Maths makes it stronger", "To upgrade a building you solve a quick maths problem: the foundation check. Tap ? bubbles for brain teasers and coins for bonus money.", "coin", Color(0.6, 0.4, 0.85)],
+	["Rivals are watching", "When your city grows, three rival cities notice you. Trade with them, race them to build wonders, and defend your town.", "@trophy", Color(0.85, 0.3, 0.25)],
+]
 
 var city: City
 var hud: Node
@@ -15,6 +28,9 @@ var _text: Label
 var _caption: Label
 var _next: Button
 var _marker: Panel
+var _arrow: Arrow
+var _intro: Control
+var _card := 0
 var _snap: Dictionary = {}
 var _timer := 0.0
 var _pulse := 0.0
@@ -33,88 +49,196 @@ func setup(p_city: City, p_hud: Node) -> void:
 	v.add_child(_caption)
 	_title = K.title("", 20)
 	v.add_child(_title)
-	_text = K.label("", 14, K.TEXT, true)
+	_text = K.label("", 15, K.TEXT, true)
 	_text.custom_minimum_size.x = 346
 	v.add_child(_text)
 	var row := K.hbox(8)
 	v.add_child(row)
-	_next = K.button("Next", func() -> void: _advance())
+	_next = K.button("Next", func() -> void: _advance(), "", K.BTN_GREEN)
 	row.add_child(_next)
-	row.add_child(K.button("End tutorial", finish, "You can replay it from the main menu"))
+	row.add_child(K.button("End tutorial", finish, "You can replay it from the main menu", K.BTN_GREY))
 	_marker = Panel.new()
 	_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var mk := K.box(Color(0, 0, 0, 0), 0, K.WARN)
-	mk.set_border_width_all(3)
+	var mk := K.box(Color(1, 0.85, 0.2, 0.12), 14, Color(1.0, 0.85, 0.2))
+	mk.set_border_width_all(4)
 	_marker.add_theme_stylebox_override("panel", mk)
 	_marker.visible = false
 	(hud.root as Control).add_child(_marker)
+	_arrow = Arrow.new()
+	_arrow.visible = false
+	(hud.root as Control).add_child(_arrow)
 	_define_steps()
 	city.tutorial_active = true
 	city.events.enabled = false
 	city.buildings.building_moved.connect(func(_b: Building) -> void: _snap["moved"] = true)
+	visible = false
+	_show_intro()
+
+
+# ---------------------------------------------------------------- part 1: story cards
+func _show_intro() -> void:
+	city.clock.set_speed(0)
+	_intro = Control.new()
+	_intro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_intro.mouse_filter = Control.MOUSE_FILTER_STOP
+	(hud.root as Control).add_child(_intro)
+	var dim := ColorRect.new()
+	dim.color = Color(0.05, 0.04, 0.08, 0.55)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_intro.add_child(dim)
+	_build_card()
+
+
+func _build_card() -> void:
+	for c in _intro.get_children():
+		if c is CenterContainer:
+			c.queue_free()
+	var data: Array = CARDS[_card]
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_intro.add_child(center)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", K.paper())
+	card.custom_minimum_size = Vector2(560, 0)
+	center.add_child(card)
+	var v := K.vbox(12)
+	card.add_child(v)
+	# Coloured banner with the title.
+	var banner := PanelContainer.new()
+	var bsb := K.box(data[3] as Color, 14, K.OUTLINE)
+	bsb.set_border_width_all(3)
+	bsb.content_margin_left = 16
+	bsb.content_margin_top = 10
+	bsb.content_margin_bottom = 10
+	banner.add_theme_stylebox_override("panel", bsb)
+	var bt := K.outlined(K.title(String(data[0]), 30, Color.WHITE), 7)
+	banner.add_child(bt)
+	v.add_child(banner)
+	# Picture: a big icon on a soft disc.
+	var pic := CenterContainer.new()
+	pic.custom_minimum_size = Vector2(0, 150)
+	v.add_child(pic)
+	var icon: String = data[2]
+	if icon.begins_with("@"):
+		var holder := Panel.new()
+		var hb := K.box((data[3] as Color).lightened(0.15), 70, K.OUTLINE)
+		hb.set_border_width_all(4)
+		holder.add_theme_stylebox_override("panel", hb)
+		holder.custom_minimum_size = Vector2(140, 140)
+		var tr := TextureRect.new()
+		tr.texture = load("res://assets/ui/icons/%s.png" % icon.substr(1))
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.position = Vector2(30, 30)
+		tr.size = Vector2(80, 80)
+		holder.add_child(tr)
+		pic.add_child(holder)
+	else:
+		var gi := GameIcon.new(icon, 140)
+		if icon == "smile":
+			gi.mood = 1.0
+		pic.add_child(gi)
+	var body := K.label(String(data[1]), 19, K.TEXT, true)
+	body.custom_minimum_size.x = 520
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(body)
+	# Page dots + buttons.
+	var dots := K.hbox(8)
+	dots.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in CARDS.size():
+		dots.add_child(K.swatch(K.ACCENT if i == _card else Color(0.75, 0.7, 0.62), Vector2(14 if i == _card else 10, 10)))
+	v.add_child(dots)
+	var row := K.hbox(10)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(row)
+	if _card > 0:
+		row.add_child(K.button("Back", func() -> void:
+			_card -= 1
+			_build_card(), "", K.BTN_GREY))
+	var last := _card == CARDS.size() - 1
+	var nb := K.button("Let's go!" if last else "Next", func() -> void:
+		if last:
+			_end_intro()
+		else:
+			_card += 1
+			_build_card(), "", K.BTN_GREEN)
+	nb.custom_minimum_size = Vector2(160, 48)
+	nb.add_theme_font_size_override("font_size", 18)
+	row.add_child(nb)
+	row.add_child(K.button("Skip tutorial", finish, "You can replay it from the main menu", K.BTN_GREY))
+	# Pop-in animation.
+	card.pivot_offset = card.custom_minimum_size * 0.5
+	card.scale = Vector2(0.9, 0.9)
+	card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Sound.play("open" if _card > 0 else "event")
+
+
+func _end_intro() -> void:
+	if _intro:
+		_intro.queue_free()
+		_intro = null
+	city.clock.set_speed(1)
+	visible = true
 	_advance()
 
 
+# ---------------------------------------------------------------- part 2: guided steps
 func _define_steps() -> void:
 	var bm: BuildMenu = hud.build_menu
 	var T: Dictionary = ConstructionController.Tool
 	_steps = [
-		{"title": "Welcome, Mayor", "text": "This is your city: a town hall, a few homes and a street that connects to the highway. Your job is to grow it into a metropolis — and to outshine three rival cities.\nThis short guide shows you the essentials. Press Next.",
-			"done": Callable()},
-		{"title": "Look around", "text": "Move the camera with W A S D (or the arrow keys).\nRotate with Q / E or by dragging with the right mouse button.\nZoom with the mouse wheel.\n\nTry it now.",
+		{"title": "Look around", "text": "Move the camera with W A S D or the arrow keys. Turn it with Q and E. Zoom with the mouse wheel.\n\nTry it now!",
 			"start": func() -> void: _snap.cam = [city.camera_rig.target, city.camera_rig.yaw, city.camera_rig.distance],
 			"done": func() -> bool:
 				var c: Array = _snap.cam
 				return (city.camera_rig.target as Vector3).distance_to(c[0]) > 10.0 or absf(city.camera_rig.yaw - float(c[1])) > 0.4 or absf(city.camera_rig.distance - float(c[2])) > 15.0},
-		{"title": "Build a road", "text": "Everything needs road access. Click ROADS (or press T), then press and drag on the ground, starting next to the existing street. Roads also carry power and water.",
+		{"title": "Build a road", "text": "Tap ROADS, then press and drag on the grass, starting next to the street. Roads also carry power and water.",
 			"target": func() -> Control: return bm._tool_buttons.get(T.ROAD),
 			"start": func() -> void: _snap.roads = city.buildings.count(&"road"),
 			"done": func() -> bool: return city.buildings.count(&"road") >= int(_snap.roads) + 3},
-		{"title": "Zone homes", "text": "You don't build every house yourself. Open ZONES, choose Residential and drag over empty land next to your road. Developers will build homes there when people want to move in (watch the R bar, bottom right).",
-			"target": func() -> Control: return bm._tab_buttons.get("Zones"),
-			"start": func() -> void: _snap.zoned = _zoned(),
-			"done": func() -> bool: return _zoned() >= int(_snap.zoned) + 4},
-		{"title": "Place a building your way", "text": "Open PARKS and pick the Pocket Park. Before you click to place it, press R to turn it — you choose exactly where and which way every building goes. Red means the spot is blocked.",
-			"target": func() -> Control: return bm._tab_buttons.get("Parks & green"),
-			"start": func() -> void: _snap.built = _player_buildings(),
-			"done": func() -> bool: return _player_buildings() > int(_snap.built)},
-		{"title": "Move & rotate", "text": "Changed your mind? Click any building (SELECT tool) to open its sheet. ROTATE turns it where it stands (or press R). MOVE (or press M) picks it up so you can put it somewhere else.\n\nMove or rotate a building now.",
-			"target": func() -> Control: return bm._tool_buttons.get(T.SELECT),
-			"start": func() -> void: _snap.moved = false,
-			"done": func() -> bool: return bool(_snap.get("moved", false))},
-		{"title": "Power & water", "text": "The top bar shows POWER and WATER: used / produced. The region lends you a little of each, but a growing city needs its own. Under UTILITIES build a power plant, and water pumps on the river bank. Shortages switch buildings off!",
-			"target": func() -> Control: return bm._tab_buttons.get("Utilities"),
-			"start": func() -> void: _snap.util = _count_cat(BuildingDef.Category.UTILITIES),
-			"done": func() -> bool: return _count_cat(BuildingDef.Category.UTILITIES) > int(_snap.util)},
-		{"title": "Time & the dashboard", "text": "Pause with Space, speed up with the >> buttons (or 1 2 3).\nThe DASHBOARD (Tab) explains everything: money and taxes, why people are unhappy, resources, research and land. Open it now.",
-			"target": func() -> Control: return hud.dashboard_button,
-			"done": func() -> bool: return hud.dashboard.visible},
-		{"title": "Wonders & rivals", "text": "Valoria, Korvath and Lumen grow on the horizon. In the dashboard, CULTURE shows the race for world wonders, and RIVALS lets you trade, sign pacts — or go to war. Open one of those pages.",
-			"target": func() -> Control: return hud.dashboard._tabs.get("Rivals"),
-			"done": func() -> bool: return hud.dashboard.visible and hud.dashboard.page in ["Rivals", "Culture"]},
-		{"title": "You're ready", "text": "Follow the OBJECTIVE at the top left for rewards, keep people happy and the budget positive, and build wonders before your rivals do.\nGood luck, Mayor!",
+		{"title": "Build a home", "text": "Tap HOMES and pick the Family House. Tap next to your road to place it (press R to turn it). New citizens will move in.",
+			"target": func() -> Control: return bm._tab_buttons.get("Homes"),
+			"start": func() -> void: _snap.homes = _built(BuildingDef.Category.RESIDENTIAL),
+			"done": func() -> bool: return _built(BuildingDef.Category.RESIDENTIAL) > int(_snap.homes)},
+		{"title": "Open a shop", "text": "People need jobs and somewhere to shop. Tap BUSINESS and place a Corner Shop by a road. Businesses pay taxes: that's your income!",
+			"target": func() -> Control: return bm._tab_buttons.get("Business"),
+			"start": func() -> void: _snap.biz = _built(BuildingDef.Category.COMMERCIAL) + _built(BuildingDef.Category.INDUSTRIAL),
+			"done": func() -> bool: return _built(BuildingDef.Category.COMMERCIAL) + _built(BuildingDef.Category.INDUSTRIAL) > int(_snap.biz)},
+		{"title": "Keep the lights on", "text": "This is your SUPPLIES meter: power, water and food. Your region lends you a little, but a growing town needs its own. Tap SUPPLIES and build a power plant, or a water pump on the river bank.",
+			"target": func() -> Control: return bm._tab_buttons.get("Supplies"),
+			"start": func() -> void: _snap.util = _built(BuildingDef.Category.UTILITIES),
+			"done": func() -> bool: return _built(BuildingDef.Category.UTILITIES) > int(_snap.util)},
+		{"title": "Upgrade with maths", "text": "See the green arrow above the Town Hall? Tap it, then solve the foundation check to upgrade. The right answer even gives you money back!",
+			"target": func() -> Control: return _town_hall_bubble(),
+			"start": func() -> void: _snap.answered = city.rewards.answered,
+			"done": func() -> bool: return city.rewards.answered > int(_snap.answered)},
+		{"title": "Speed up time", "text": "The green buttons at the top left pause and speed up time (or press Space, 1, 2, 3). Tap FAST to watch your town grow.",
+			"target": func() -> Control: return hud._speed_buttons[2] if hud._speed_buttons.size() > 2 else null,
+			"done": func() -> bool: return city.clock.speed >= 2},
+		{"title": "You're ready!", "text": "Follow the GOAL at the top left to earn rewards. Keep SUPPLIES at 100%, people happy and the money positive.\n\nGood luck, Mayor!",
 			"done": Callable()},
 	]
 
 
-func _zoned() -> int:
-	var n := 0
-	for c: Vector2i in city.zoning.zones:
-		if city.zoning.zones[c] == ZoningManager.Zone.RESIDENTIAL:
-			n += 1
-	return n
-
-
-func _player_buildings() -> int:
+## Player-built buildings of a category (the starting houses don't count).
+func _built(cat: BuildingDef.Category) -> int:
 	var n := 0
 	for b: Building in city.buildings.buildings.values():
-		if not b.private and not b.def.is_road():
+		if b.def.category == cat and not b.private:
 			n += 1
 	return n
 
 
-func _count_cat(cat: BuildingDef.Category) -> int:
-	return city.buildings.buildings.values().filter(func(b: Building) -> bool: return b.def.category == cat).size()
+func _town_hall_bubble() -> Control:
+	var bb: BuildingBubbles = hud.bubbles
+	for key: String in bb._bubbles:
+		if key.ends_with(":upgrade"):
+			var b := city.buildings.buildings.get(int(key.get_slice(":", 0))) as Building
+			if b and b.def.id == &"town_hall":
+				return bb._bubbles[key]
+	return null
 
 
 func _advance() -> void:
@@ -140,9 +264,14 @@ func _advance() -> void:
 func finish() -> void:
 	city.tutorial_active = false
 	city.events.enabled = true
+	if city.clock.speed == 0:
+		city.clock.set_speed(1)
 	Game.tutorial_done = true
 	Game.save_settings()
+	if _intro:
+		_intro.queue_free()
 	_marker.queue_free()
+	_arrow.queue_free()
 	queue_free()
 
 
@@ -150,18 +279,52 @@ func _process(delta: float) -> void:
 	if step < 0 or step >= _steps.size():
 		return
 	var s: Dictionary = _steps[step]
-	# Pointer on the button to use.
+	# Glow box + bouncing arrow on the button to use.
 	var target: Control = (s.target as Callable).call() if s.has("target") else null
-	_marker.visible = target != null and target.is_visible_in_tree()
-	if _marker.visible:
-		_pulse += delta * 4.0
-		var r := target.get_global_rect().grow(4.0 + 2.0 * sin(_pulse))
+	var show := target != null and is_instance_valid(target) and target.is_visible_in_tree()
+	_marker.visible = show
+	_arrow.visible = show
+	if show:
+		_pulse += delta * 5.0
+		var r := target.get_global_rect().grow(5.0 + 2.0 * sin(_pulse))
 		_marker.global_position = r.position
 		_marker.size = r.size
-		_marker.modulate.a = 0.6 + 0.4 * sin(_pulse)
+		_marker.modulate.a = 0.65 + 0.35 * sin(_pulse)
+		# Arrow above the target (below it when the target is near the top of the screen).
+		var below := r.position.y < 140.0
+		_arrow.down = not below
+		var bob := absf(sin(_pulse * 0.8)) * 12.0
+		var x := r.get_center().x - _arrow.size.x * 0.5
+		_arrow.global_position = Vector2(x, r.end.y + 6.0 + bob) if below else Vector2(x, r.position.y - _arrow.size.y - 6.0 - bob)
+		_arrow.queue_redraw()
 	_timer += delta
 	if _timer < 0.3:
 		return
 	_timer = 0.0
 	if (s.done as Callable).is_valid() and bool((s.done as Callable).call()):
 		_advance()
+
+
+## Big yellow cartoon arrow.
+class Arrow extends Control:
+	var down := true
+
+	func _init() -> void:
+		size = Vector2(54, 62)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var pts := PackedVector2Array([Vector2(w * 0.32, 0), Vector2(w * 0.68, 0), Vector2(w * 0.68, h * 0.5), Vector2(w, h * 0.5),
+			Vector2(w * 0.5, h), Vector2(0, h * 0.5), Vector2(w * 0.32, h * 0.5)])
+		if not down:
+			for i in pts.size():
+				pts[i] = Vector2(pts[i].x, h - pts[i].y)
+		var shadow := PackedVector2Array()
+		for p in pts:
+			shadow.append(p + Vector2(3, 4))
+		draw_colored_polygon(shadow, Color(0, 0, 0, 0.35))
+		draw_colored_polygon(pts, Color(1.0, 0.82, 0.15))
+		pts.append(pts[0])
+		draw_polyline(pts, Color(0.2, 0.12, 0.05), 3.0, true)

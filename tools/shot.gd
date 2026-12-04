@@ -141,7 +141,15 @@ func _ready() -> void:
 			city.hud.dialogs.close()
 		city.diplomacy._last_proposal_month = 999999
 		city.hud.start_tutorial()
-		for i in 4:
+		if mode == "people" and OS.get_cmdline_user_args().size() > 3:
+			# "people <out> <days> intro": screenshot the story cards.
+			for k in int(OS.get_cmdline_user_args()[3]):
+				city.hud.tutorial._card += 1
+			city.hud.tutorial._build_card()
+			await _wait(1.0)
+			await _save(out.replace(".png", "_intro.png"))
+		city.hud.tutorial._end_intro()
+		for i in 5:
 			city.hud.tutorial._advance()
 		var cam = city.camera_rig
 		var tgt: Vector3 = city.buildings.grid.cell_to_world(Vector2i(45, 44))
@@ -237,6 +245,71 @@ func _ready() -> void:
 		cam.set_view(30, 40, 320)
 		await _wait(1.5)
 		await _save(out.replace(".png", "_wide.png"))
+		get_tree().quit()
+		return
+	if mode == "newcity":
+		# What a new player sees: story card, then the guided steps with the arrow.
+		city.clock.set_speed(1)
+		city.hud.start_tutorial()
+		await _wait(1.0)
+		await _save(out.replace(".png", "_card.png"))
+		city.hud.tutorial._end_intro()
+		city.hud.tutorial._advance()
+		city.hud.tutorial._advance()
+		await _wait(1.0)
+		await _save(out)
+		city.hud.build_menu._toggle_tab("Homes")
+		await _wait(0.6)
+		await _save(out.replace(".png", "_homes.png"))
+		city.hud.build_menu._close_tray()
+		city.hud.tutorial._advance()
+		city.hud.tutorial._advance()
+		await _wait(0.8)
+		await _save(out.replace(".png", "_supplies.png"))
+		get_tree().quit()
+		return
+	if mode == "perf":
+		# Grow a city, then measure frames at the default camera, close up and zoomed out.
+		CityBot.new(city).run(days)
+		city.hud.dialogs.visible = false
+		city.clock.set_speed(1)
+		var cam := city.camera_rig
+		for view: Array in [["default", 90.0], ["close", 35.0], ["far", 300.0]]:
+			cam.focus(city.buildings.grid.cell_to_world(Vector2i(48, 48)), float(view[1]), true)
+			await _wait(1.0)
+			var t0 := Time.get_ticks_usec()
+			var frames := 0
+			var proc := 0.0
+			while Time.get_ticks_usec() - t0 < 3000000:
+				await get_tree().process_frame
+				frames += 1
+				proc += Performance.get_monitor(Performance.TIME_PROCESS)
+			var vp := get_viewport().get_viewport_rid()
+			print("PERF %s: %.1f fps, process %.2f ms, draw calls %d, objects %d, primitives %d" % [view[0], frames / 3.0, proc / frames * 1000.0,
+				RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
+				RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME),
+				RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
+			print("   shadow draw calls %d" % RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+		var groups := {}
+		for n in city.find_children("*", "GeometryInstance3D", true, false):
+			var gi := n as GeometryInstance3D
+			if not gi.is_visible_in_tree():
+				continue
+			var top: Node = gi
+			while top.get_parent() != city and top.get_parent() != null:
+				top = top.get_parent()
+			var k := top.name
+			if top.name == "Buildings":
+				var b: Node = gi
+				while b.get_parent() != top:
+					b = b.get_parent()
+				k = "Buildings/" + str((b as Building).def.id if b is Building else b.name)
+			groups[k] = int(groups.get(k, 0)) + 1
+		var keys := groups.keys()
+		keys.sort_custom(func(a, b) -> bool: return int(groups[a]) > int(groups[b]))
+		for k in keys.slice(0, 18):
+			print("   ", k, ": ", groups[k])
+		print("nodes ", get_tree().get_node_count(), " buildings ", city.buildings.buildings.size(), " walkers ", city.pedestrians._people.size())
 		get_tree().quit()
 		return
 	if mode == "civ":

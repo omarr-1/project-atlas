@@ -4,7 +4,19 @@ extends Control
 ## building cards with price, size, key numbers and lock reasons. Also shows R/C/I demand.
 
 const K := preload("res://scripts/ui/ui_kit.gd")
-const TABS := ["Zones", "Residential", "Commercial", "Industrial", "Public services", "Parks & green", "Utilities", "Tech", "Wonders"]
+## Big Clash-style tabs; each groups one or more building categories.
+const TABS := ["Homes", "Business", "Supplies", "Services", "Fun"]
+const TAB_CATEGORIES := {
+	"Homes": [BuildingDef.Category.RESIDENTIAL],
+	"Business": [BuildingDef.Category.COMMERCIAL, BuildingDef.Category.TECH, BuildingDef.Category.INDUSTRIAL],
+	"Supplies": [BuildingDef.Category.UTILITIES],
+	"Services": [BuildingDef.Category.SERVICES],
+	"Fun": [BuildingDef.Category.PARKS, BuildingDef.Category.WONDERS],
+}
+const TAB_ICONS := {"Homes": "home", "Business": "shoppingCart", "Supplies": "wrench", "Services": "information", "Fun": "star"}
+const TAB_TIPS := {"Homes": "Houses and apartments: room for citizens", "Business": "Shops, offices, factories and tech: jobs and taxes",
+	"Supplies": "Power, water, food and waste: keep the city running", "Services": "Schools, clinics, police and fire",
+	"Fun": "Parks, culture and wonders: happier citizens and tourists"}
 
 var city: City
 var _tray: PanelContainer
@@ -12,107 +24,66 @@ var _cards: HBoxContainer
 var _tab_buttons: Dictionary = {}
 var _tool_buttons: Dictionary = {}
 var _current_tab := ""
-var _demand_bars: Dictionary = {}
 
 
 func setup(p_city: City) -> void:
 	city = p_city
 	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	offset_top = -72
+	offset_top = -96
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bar := PanelContainer.new()
-	var bsb := K.box(Color(0.1, 0.08, 0.07, 0.55), 16)
-	bsb.content_margin_left = 10
-	bsb.content_margin_right = 10
-	bsb.content_margin_top = 6
-	bsb.content_margin_bottom = 6
-	bar.add_theme_stylebox_override("panel", bsb)
-	bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bar.offset_left = 8
-	bar.offset_right = -8
-	bar.offset_bottom = -6
-	add_child(bar)
-	var h := K.hbox(6)
-	bar.add_child(h)
-	for t: Array in [["Select", ConstructionController.Tool.SELECT, "Inspect buildings (Esc)"],
-			["Roads", ConstructionController.Tool.ROAD, "Drag to build roads (T)"],
-			["Avenue", ConstructionController.Tool.AVENUE, "Drag along a street to make it a four-lane avenue: 2.5× the traffic"],
-			["Bulldoze", ConstructionController.Tool.DEMOLISH, "Click or drag to demolish (X)"]]:
+	# Centred row of chunky buttons (no full-width bar): tools on the left, tabs on the right.
+	var h := K.hbox(8)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	h.offset_bottom = -12
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(h)
+	for t: Array in [["Select", ConstructionController.Tool.SELECT, "Tap buildings and people to see them (Esc)", "zoomIn", K.BTN_BLUE],
+			["Roads", ConstructionController.Tool.ROAD, "Drag to build roads (T)", "menuGrid", K.BTN_GREY],
+			["Bulldoze", ConstructionController.Tool.DEMOLISH, "Tap or drag to demolish (X)", "trashcan", K.BTN_RED]]:
 		var tool: int = t[1]
-		var tool_color: Color = {ConstructionController.Tool.SELECT: K.BTN_BLUE, ConstructionController.Tool.DEMOLISH: K.BTN_RED}.get(t[1], K.BTN_GREY)
 		var b := K.button(t[0], func() -> void:
-			if tool == ConstructionController.Tool.AVENUE:
-				city.construction.start_avenue()
-			elif tool == ConstructionController.Tool.ROAD:
+			if tool == ConstructionController.Tool.ROAD:
 				city.construction.start_build(Catalog.get_building(&"road"))
 			else:
 				city.construction.select_tool(tool)
-			_close_tray(), t[2], tool_color)
-		var tool_icon: String = {ConstructionController.Tool.SELECT: "zoomIn", ConstructionController.Tool.DEMOLISH: "trashcan"}.get(t[1], "")
-		if tool_icon != "":
-			K.with_icon(b, tool_icon, 18)
+			_close_tray(), t[2], t[4])
+		_big(b, t[3])
 		_tool_buttons[tool] = b
 		h.add_child(b)
-	h.add_child(VSeparator.new())
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 18
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(gap)
+	var tab_colors := {"Homes": K.BTN_GREEN, "Business": K.BTN_BLUE, "Supplies": Color(0.95, 0.72, 0.12),
+		"Services": Color(0.45, 0.5, 0.95), "Fun": K.BTN_PURPLE}
 	for tab: String in TABS:
 		var tb := tab
-		var short := {"Public services": "Services", "Parks & green": "Parks", "Residential": "Homes", "Commercial": "Shops", "Industrial": "Industry"}
-		var tab_colors := {"Zones": K.BTN_PURPLE, "Residential": K.BTN_GREEN, "Commercial": K.BTN_BLUE, "Industrial": K.BTN_ORANGE,
-			"Public services": Color(0.4, 0.55, 0.95), "Parks & green": Color(0.3, 0.72, 0.38), "Utilities": Color(0.95, 0.75, 0.15), "Tech": Color(0.2, 0.72, 0.72), "Wonders": Color(0.85, 0.55, 0.15)}
-		var b := K.button(String(short.get(tab, tab)), func() -> void: _toggle_tab(tb), "", tab_colors.get(tab, K.BTN_BLUE))
+		var b := K.button(tab, func() -> void: _toggle_tab(tb), TAB_TIPS[tab], tab_colors[tab])
+		_big(b, TAB_ICONS[tab])
 		_tab_buttons[tab] = b
 		h.add_child(b)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(spacer)
-	h.add_child(_demand_widget())
 	_tray = K.panel()
 	_tray.position = Vector2(10, -190)
 	_tray.visible = false
 	add_child(_tray)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(1180, 158)
+	scroll.custom_minimum_size = Vector2(1180, 150)
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_tray.add_child(scroll)
 	_cards = K.hbox(8)
 	scroll.add_child(_cards)
 	city.construction.tool_changed.connect(func(_t: int, _d: BuildingDef) -> void: _refresh_tools())
-	city.clock.day_passed.connect(func(_d: int) -> void: _refresh_demand())
 	_refresh_tools()
-	_refresh_demand()
 
 
-func _demand_widget() -> Control:
-	var h := K.hbox(6)
-	h.tooltip_text = "Demand for Residential, Commercial and Industrial zones.\nZone land where demand is high and developers will build."
-	h.add_child(K.outlined(K.caption("Demand", 11), 4))
-	for k: Array in [["R", "residential", Color(0.35, 0.9, 0.4)], ["C", "commercial", Color(0.3, 0.6, 1.0)], ["I", "industrial", Color(1.0, 0.75, 0.25)]]:
-		var v := K.vbox(2)
-		var pb := ProgressBar.new()
-		pb.fill_mode = ProgressBar.FILL_BOTTOM_TO_TOP
-		pb.max_value = 100
-		pb.show_percentage = false
-		pb.custom_minimum_size = Vector2(16, 34)
-		var fill := K.box(k[2], 3)
-		fill.content_margin_top = 0
-		fill.content_margin_bottom = 0
-		fill.content_margin_left = 0
-		fill.content_margin_right = 0
-		pb.add_theme_stylebox_override("fill", fill)
-		pb.mouse_filter = Control.MOUSE_FILTER_PASS
-		v.add_child(pb)
-		var l := K.outlined(K.title(k[0], 11), 4, k[2])
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(l)
-		_demand_bars[k[1]] = pb
-		h.add_child(v)
-	return h
-
-
-func _refresh_demand() -> void:
-	for k: String in _demand_bars:
-		(_demand_bars[k] as ProgressBar).value = float(city.population.demand[k])
+## Chunky square button: icon on top, label underneath.
+func _big(b: Button, icon: String) -> void:
+	b.custom_minimum_size = Vector2(88, 70)
+	b.add_theme_font_size_override("font_size", 14)
+	K.with_icon(b, icon, 28)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 
 
 func _refresh_tools() -> void:
@@ -130,24 +101,29 @@ func _toggle_tab(tab: String) -> void:
 	for k: String in _tab_buttons:
 		K.set_active(_tab_buttons[k] as Button, k == tab)
 	K.clear(_cards)
-	if tab == "Zones":
-		for z: int in ZoningManager.ZONES:
-			_cards.add_child(_zone_card(z))
-		_cards.add_child(_zone_card(ZoningManager.Zone.NONE))
-	else:
-		var cat: int = BuildingDef.CATEGORY_NAMES.find_key(tab)
+	# Available buildings first, then the locked ones (greyed out) so players see what's next.
+	var open: Array[BuildingDef] = []
+	var locked: Array[BuildingDef] = []
+	for cat: int in TAB_CATEGORIES[tab]:
 		for d in Catalog.in_category(cat):
-			_cards.add_child(_card(d))
+			if d.is_road():
+				continue
+			if city.is_available(d) and city.culture.wonder_problem(d) == "":
+				open.append(d)
+			else:
+				locked.append(d)
+	for d in open + locked:
+		_cards.add_child(_card(d))
 	_tray.visible = true
 	_tray.reset_size()
-	_tray.position.y = -_tray.size.y - 6
+	_tray.position = Vector2((size.x - _tray.size.x) * 0.5, -_tray.size.y - 6)
 
 
 func _close_tray() -> void:
 	_tray.visible = false
 	_current_tab = ""
 	for k: String in _tab_buttons:
-		(_tab_buttons[k] as Button).remove_theme_stylebox_override("normal")
+		K.set_active(_tab_buttons[k] as Button, false)
 
 
 func _card(d: BuildingDef) -> Control:
@@ -156,6 +132,8 @@ func _card(d: BuildingDef) -> Control:
 	b.custom_minimum_size = Vector2(176, 146)
 	b.focus_mode = Control.FOCUS_NONE
 	b.tooltip_text = _tooltip(d)
+	if locked:
+		K.color_button(b, Color(0.62, 0.6, 0.58))
 	b.pressed.connect(func() -> void:
 		if locked:
 			Sound.play("error")
@@ -175,7 +153,7 @@ func _card(d: BuildingDef) -> Control:
 	name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(name)
 	v.add_child(K.mono("%s  %dx%d" % [City.fmt_money(d.build_cost), d.footprint.x, d.footprint.y], 14, K.ACCENT if not locked else K.MUTED))
-	v.add_child(K.label(_key_stats(d), 13, K.MUTED, true))
+	v.add_child(K.label(_short_stats(d), 13, K.MUTED, true))
 	if locked:
 		var why := city.lock_reason(d)
 		if why == "":
@@ -194,37 +172,10 @@ func _card(d: BuildingDef) -> Control:
 	return b
 
 
-func _zone_card(z: int) -> Control:
-	var info: Dictionary = ZoningManager.ZONES.get(z, {"name": "Remove zoning", "color": Color(0.6, 0.6, 0.6)})
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(176, 146)
-	b.focus_mode = Control.FOCUS_NONE
-	b.pressed.connect(func() -> void:
-		Sound.play("click")
-		city.construction.start_zoning(z)
-		_close_tray())
-	var v := K.vbox(3)
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 10
-	v.offset_top = 8
-	v.offset_right = -10
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(v)
-	v.add_child(K.swatch(info.color, Vector2(156, 5)))
-	v.add_child(K.title(info.name, 15))
-	var desc: String = {
-		ZoningManager.Zone.RESIDENTIAL: "Developers build homes here when people want to move in.",
-		ZoningManager.Zone.COMMERCIAL: "Shops and markets appear when residents need them.",
-		ZoningManager.Zone.INDUSTRIAL: "Workshops and warehouses appear when workers need jobs.",
-		ZoningManager.Zone.PUBLIC: "Reserve land for future public buildings.",
-		ZoningManager.Zone.GREEN: "Reserve land for parks; keeps developers away.",
-	}.get(z, "Clear zoning from land.")
-	v.add_child(K.label("%s / cell · drag" % City.fmt_money(ZoningManager.COST_PER_CELL) if z != ZoningManager.Zone.NONE else "Free · drag", 14, K.ACCENT))
-	v.add_child(K.label(desc, 13, K.MUTED, true))
-	for c in v.get_children():
-		if c is Control:
-			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return b
+## The two most important numbers for a card (the tooltip has everything).
+static func _short_stats(d: BuildingDef) -> String:
+	var parts := _key_stats(d).split(", ")
+	return ", ".join(parts.slice(0, 2))
 
 
 static func _key_stats(d: BuildingDef) -> String:

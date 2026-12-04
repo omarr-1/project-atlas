@@ -168,11 +168,21 @@ static func _road_tile(root: Node3D, w: float, mask: int) -> bool:
 	var mesh: Mesh = _road_meshes[tile]
 	if mesh == null:
 		return false
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.transform = Transform3D(Basis(Vector3.UP, k * PI * 0.5).scaled(Vector3(w, w, w) * 1.002), Vector3(0, 0.005, 0))
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(mi)
+	# Batched: the tile is drawn by the city's RoadBatch (one MultiMesh per tile model).
+	var key := "%s@%.1f" % [tile, w]
+	if not RoadBatch.has_mesh(key):
+		var st := SurfaceTool.new()
+		var baked := ArrayMesh.new()
+		for si in mesh.get_surface_count():
+			st.clear()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			st.append_from(mesh, si, Transform3D(Basis().scaled(Vector3(w, w, w) * 1.002), Vector3(0, 0.005, 0)))
+			st.commit(baked)
+			baked.surface_set_material(baked.get_surface_count() - 1, mesh.surface_get_material(si))
+		RoadBatch.register_mesh(key, baked)
+	var proxy := RoadProxy.new(key)
+	proxy.transform = Transform3D(Basis(Vector3.UP, k * PI * 0.5), Vector3.ZERO)
+	root.add_child(proxy)
 	return true
 
 
@@ -186,7 +196,7 @@ static func has_road_kit() -> bool:
 
 static func road(root: Node3D, w: float, mask: int, avenue: bool = false) -> void:
 	if not avenue and _road_tile(root, w, mask):
-		_street_lamp(root, w, mask)
+		_batched_lamp(root, w, mask)
 		return
 	var asphalt := K.mat(Color(0.2, 0.21, 0.23), 0.92)
 	var walk := K.mat(Color(0.7, 0.69, 0.67), 0.9)
@@ -260,6 +270,48 @@ static func road(root: Node3D, w: float, mask: int, avenue: bool = false) -> voi
 						K.box(root, Vector3(0.3, 0.11, 0.6), Vector3(off, 0, p.z), line)
 					else:
 						K.box(root, Vector3(0.6, 0.11, 0.3), Vector3(p.x, 0, off), line)
+
+
+## Same lamp as _street_lamp, drawn by the RoadBatch (pole and glowing head = 2 MultiMeshes).
+static func _batched_lamp(root: Node3D, w: float, mask: int) -> void:
+	var straight_ns := mask == 5 or mask == 1 or mask == 4
+	var straight_ew := mask == 10 or mask == 2 or mask == 8 or mask == 0
+	if not (straight_ns or straight_ew):
+		return
+	var pole_key := "lamp_pole@%.1f" % w
+	var head_key := "lamp_head@%.1f" % w
+	if not RoadBatch.has_mesh(pole_key):
+		# Built in the north-south layout; east-west lamps are the same turned by -90°.
+		var tmp := Node3D.new()
+		_street_lamp(tmp, w, 5)
+		var pole_st := SurfaceTool.new()
+		pole_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var head_st := SurfaceTool.new()
+		head_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var pole_mat: Material = null
+		var head_mat: Material = null
+		for c in tmp.get_children():
+			var mi := c as MeshInstance3D
+			if mi == null:
+				continue
+			var is_head := mi.material_override == StylesCivic.lamp_material()
+			(head_st if is_head else pole_st).append_from(mi.mesh, 0, mi.transform)
+			if is_head:
+				head_mat = mi.material_override
+			else:
+				pole_mat = mi.material_override
+		var pole := pole_st.commit()
+		pole.surface_set_material(0, pole_mat)
+		var head := head_st.commit()
+		head.surface_set_material(0, head_mat)
+		RoadBatch.register_mesh(pole_key, pole)
+		RoadBatch.register_mesh(head_key, head)
+		tmp.free()
+	var turn := Basis() if straight_ns else Basis(Vector3.UP, -PI * 0.5)
+	for key in [pole_key, head_key]:
+		var p := RoadProxy.new(key)
+		p.transform = Transform3D(turn, Vector3.ZERO)
+		root.add_child(p)
 
 
 ## Street lamp on straight pieces (the head glows at night).

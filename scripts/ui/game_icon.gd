@@ -61,6 +61,13 @@ func _draw() -> void:
 			draw_circle(c + Vector2(0, r * 0.08), r * 0.42, Color(0.95, 0.2, 0.2))
 			draw_circle(c + Vector2(-r * 0.12, -r * 0.04), r * 0.12, Color(1, 0.6, 0.6))
 			draw_colored_polygon(_ellipse(c + Vector2(r * 0.18, -r * 0.48), Vector2(r * 0.22, r * 0.1), -0.5, TAU), Color(0.35, 0.75, 0.2))
+		"crate":
+			_disc(c, r, Color(0.55, 0.78, 0.35))
+			var q := r * 0.5
+			draw_rect(Rect2(c - Vector2(q, q * 0.8), Vector2(q * 2, q * 1.7)), Color(0.85, 0.58, 0.3))
+			draw_rect(Rect2(c - Vector2(q, q * 0.8), Vector2(q * 2, q * 1.7)), OUT, false, 2.0)
+			draw_line(c + Vector2(-q, -q * 0.8), c + Vector2(q, q * 0.9), OUT, 2.0, true)
+			draw_line(c + Vector2(-q, -q * 0.15), c + Vector2(q, -q * 0.15), OUT, 1.5, true)
 		"clock":
 			_disc(c, r, Color(0.95, 0.95, 0.92))
 			draw_line(c, c + Vector2(0, -r * 0.55), OUT, 2.5, true)

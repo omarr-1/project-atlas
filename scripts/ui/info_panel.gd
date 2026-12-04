@@ -183,7 +183,7 @@ static func _fix_hint(st: Building.State) -> String:
 		Building.State.NO_WATER:
 			return "Not enough water: build water pumps next to the river."
 		Building.State.NO_WORKERS:
-			return "Not enough workers: zone more homes."
+			return "Not enough workers: build more homes."
 	return ""
 
 

@@ -43,7 +43,7 @@ const CHARACTERS := [
 	{"id": &"yusuf", "name": "Yusuf Mansour", "role": "Shopkeeper", "shirt": Color(0.2, 0.65, 0.45), "hat": Color(0.55, 0.3, 0.15),
 		"hello": "Business is business! A busy street is a happy street.",
 		"requests": [
-			{"kind": "zone", "key": ZoningManager.Zone.COMMERCIAL, "amount": 8, "reward": 1500, "text": "People want to shop but there's nowhere to open a store. Zone 8 commercial lots."},
+			{"kind": "build", "key": &"corner_shop", "amount": 2, "reward": 1500, "text": "People want to shop but there's nowhere to go. Open two Corner Shops."},
 			{"kind": "tax", "key": "commercial", "amount": 0.08, "reward": 2000, "text": "Taxes are crushing small shops. Lower the commercial tax to 8% or less."},
 			{"kind": "build", "key": &"market_hall", "amount": 1, "reward": 4000, "text": "Every great city has a great market. Build a Market Hall."}]},
 	{"id": &"leila", "name": "Ranger Leila Nasser", "role": "Park Ranger", "shirt": Color(0.35, 0.55, 0.25), "hat": Color(0.45, 0.6, 0.3),

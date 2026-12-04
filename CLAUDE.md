@@ -92,6 +92,14 @@ Full design: `docs/ARCHITECTURE.md`. Player guide: `README.md`.
 - Sound.play(name) picks randomly among name.ogg, name_2.ogg, ... UIKit.with_icon(button, "icon") uses
   assets/ui/icons (Kenney Game Icons, white); set_active tints icons dark.
 
+- RoadBatch (scripts/infrastructure/road_batch.gd): kit road tiles + lamps are RoadProxy markers in each
+  road's model; the batch (child of City, group "road_batch") draws them with one MultiMesh per mesh key.
+- BuildMenu.TABS/TAB_CATEGORIES group categories into 5 tabs; zoning UI is gone (ZoningManager still runs
+  for old saves / CityBot). HUD.supplies() = worst of power/water/food coverage.
+- DiplomacyManager.noticed(): proposals and wars only from NOTICE_POPULATION (300) citizens.
+- Tutorial: CARDS (story intro, game paused) then _steps with an Arrow + glow on the target control.
+- tools/shot.gd modes "perf" (fps/draw calls/primitives + geometry per group) and "newcity".
+
 ## Gotchas
 - Static/const can't hold class_name refs in const → use preload(...) (see `const K := preload(...)`).
 - Typed-inference warnings are errors in this setup: annotate `var x: T = dict[...]`.

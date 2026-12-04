@@ -11,9 +11,9 @@ var _money: Label
 var _money_rate: Label
 var _pop: Label
 var _happy: Label
-var _power: Label
-var _water: Label
-var _food: Label
+var _supplies: Label
+var _supplies_box: Control
+var _layers_box: Control
 var _date: Label
 var _speed_buttons: Array[Button] = []
 var _goal: RichTextLabel
@@ -77,7 +77,7 @@ func setup(p_city: City) -> void:
 	Sound.play_music()
 	refresh()
 	_refresh_speed()
-	_on_notified("Welcome to %s! Zone homes, connect roads and keep the lights on." % city.city_name, "info")
+	_on_notified("Welcome to %s! Build homes and shops, connect roads and keep supplies at 100%%." % city.city_name, "info")
 
 
 # ---------------------------------------------------------------- maths
@@ -185,9 +185,9 @@ func _build_top_bar() -> void:
 	_pop = _pill(right, "citizen", 128, "Citizens / homes. Click for the population dashboard.", func() -> void: dashboard.open_page("Population"))
 	_happy = _pill(right, "smile", 92, "Happiness. Click to see why.", func() -> void: dashboard.open_page("Population"))
 	_happy_icon = _happy.get_parent().get_parent().get_child(1) as GameIcon
-	_power = _pill(right, "bolt", 118, "Electricity used / produced (MW per day).", func() -> void: dashboard.open_page("Resources"))
-	_water = _pill(right, "drop", 118, "Water used / produced (m³ per day).", func() -> void: dashboard.open_page("Resources"))
-	_food = _pill(right, "food", 96, "Food in storage (t).", func() -> void: dashboard.open_page("Resources"))
+	# One "Supplies" meter instead of power / water / food: the share of needs that is met.
+	_supplies = _pill(right, "crate", 108, "Supplies: power, water and food.", func() -> void: dashboard.open_page("Resources"))
+	_supplies_box = _supplies.get_parent()
 	var gap := Control.new()
 	gap.custom_minimum_size.x = 6
 	right.add_child(gap)
@@ -199,6 +199,22 @@ func _build_top_bar() -> void:
 	mb.custom_minimum_size.y = 46
 	K.with_icon(mb, "menuGrid", 18)
 	right.add_child(mb)
+
+
+## How well power, water and food needs are met (0..1, the worst of the three) + a summary.
+func supplies() -> Dictionary:
+	var r := city.resources
+	var e: Dictionary = r.stats[&"electricity"]
+	var w: Dictionary = r.stats[&"water"]
+	var power := 1.0 - clampf(float(e.shortage), 0.0, 1.0)
+	var water := 1.0 - clampf(float(w.shortage), 0.0, 1.0)
+	var food := 1.0 - clampf(r.food_unmet, 0.0, 1.0)
+	var lines := PackedStringArray([
+		"Power %d%%  (%s of %s MW used)" % [roundi(power * 100.0), K.num(e.demand), K.num(e.production)],
+		"Water %d%%  (%s of %s m³)" % [roundi(water * 100.0), K.num(w.demand), K.num(w.production)],
+		"Food %d%%  (%s t stored)" % [roundi(food * 100.0), K.num((r.stats[&"food"] as Dictionary).stock)]])
+	var worst := "power" if power <= minf(water, food) else ("water" if water <= food else "food")
+	return {"level": minf(power, minf(water, food)), "text": "\n".join(lines), "worst": worst}
 
 
 ## A resource "pill": round icon over the left end of a dark bar holding the value.
@@ -242,15 +258,10 @@ func refresh() -> void:
 	if _happy_icon:
 		_happy_icon.mood = p.satisfaction / 100.0
 		_happy_icon.queue_redraw()
-	var e: Dictionary = city.resources.stats[&"electricity"]
-	_power.text = "%s/%s" % [K.num(e.demand), K.num(e.production)]
-	_power.add_theme_color_override("font_color", PILL_BAD if float(e.shortage) > 0.01 else Color.WHITE)
-	var w: Dictionary = city.resources.stats[&"water"]
-	_water.text = "%s/%s" % [K.num(w.demand), K.num(w.production)]
-	_water.add_theme_color_override("font_color", PILL_BAD if float(w.shortage) > 0.01 else Color.WHITE)
-	var f: Dictionary = city.resources.stats[&"food"]
-	_food.text = "%s t" % K.num(f.stock)
-	_food.add_theme_color_override("font_color", PILL_BAD if city.resources.food_unmet > 0.01 else Color.WHITE)
+	var sup := supplies()
+	_supplies.text = "%d%%" % roundi(float(sup.level) * 100.0)
+	_supplies.add_theme_color_override("font_color", PILL_GOOD if float(sup.level) >= 0.99 else (PILL_WARN if float(sup.level) >= 0.8 else PILL_BAD))
+	_supplies_box.tooltip_text = "Supplies %d%%\n%s\nClick for details." % [roundi(float(sup.level) * 100.0), sup.text]
 	_date.text = "%s  ·  %s" % [city.clock.date_text(), city.daynight.clock_text()]
 	_refresh_goal()
 	if info_panel and info_panel.visible:
@@ -373,7 +384,17 @@ func _build_overlay_bar() -> void:
 	v.offset_left = 12
 	v.offset_top = 0
 	root.add_child(v)
-	v.add_child(K.outlined(K.caption("Map layers", 11), 4))
+	var lb := K.button("Layers", func() -> void:
+		_layers_box.visible = not _layers_box.visible
+		if not _layers_box.visible:
+			set_overlay(""), "Map layers: traffic, pollution, services...", K.BTN_GREY)
+	K.with_icon(lb, "zoomIn", 18)
+	lb.custom_minimum_size = Vector2(130, 44)
+	v.add_child(lb)
+	var list := K.vbox(4)
+	list.visible = false
+	_layers_box = list
+	v.add_child(list)
 	for mode: String in ["Traffic", "Pollution", "Services", "Roads", "Land value"]:
 		var m := mode
 		var b := K.button(mode, func() -> void: set_overlay("" if _overlay_mode == m else m),
@@ -382,7 +403,7 @@ func _build_overlay_bar() -> void:
 		b.custom_minimum_size.x = 130
 		K.color_button(b, K.BTN_GREY)
 		_overlay_buttons[mode] = b
-		v.add_child(b)
+		list.add_child(b)
 
 
 func set_overlay(mode: String) -> void:

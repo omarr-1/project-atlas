@@ -438,10 +438,14 @@ func test_city() -> void:
 	var karim_q: Dictionary = npcs.state[&"karim"].active
 	city.hud.start_tutorial()
 	check(city.hud.tutorial != null and city.tutorial_active and not city.events.enabled, "tutorial runs and holds back events")
+	check(city.hud.tutorial._intro != null and city.clock.speed == 0, "tutorial opens with the story cards (game paused)")
+	city.hud.tutorial._end_intro()
+	check(city.hud.tutorial.step == 0 and city.clock.speed == 1, "story cards lead into the guided steps")
 	city.hud.tutorial._advance()
 	city.hud.tutorial._advance()
 	check(city.hud.tutorial.step == 2, "tutorial steps advance")
 	city.hud.tutorial.finish()
+	city.clock.set_speed(0)
 	check(not city.tutorial_active and Game.tutorial_done, "tutorial can be finished")
 	print("-- bigger map, tech & new buildings")
 	for id: StringName in [&"villa", &"condo", &"cafe", &"bank", &"hotel", &"shopping_mall", &"robotics_factory",

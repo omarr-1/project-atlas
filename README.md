@@ -64,6 +64,15 @@ Menu → Settings → **Graphics quality** and pick *Low* (no ambient occlusion,
 - New interface sounds (clicks, open/close, success, errors) and icons on the main buttons.
 - Bank and Hotel use Kenney Modular Buildings towers.
 
+### Simpler, Clash-style (build 12)
+- No more zoning: you place homes and shops yourself. The bottom bar has three tools (Select, Roads,
+  Bulldoze) and five big tabs: Homes, Business (shops, offices, factories, tech), Supplies, Services, Fun.
+- One **Supplies** meter (power, water and food) replaces three counters. Map layers sit behind one button.
+- Rival cities only start trading, demanding and fighting once you reach 300 citizens.
+- New tutorial: six illustrated story cards, then 8 guided steps with a big arrow on the button to press.
+- Faster: roads and street lamps are drawn in batches, each car is one mesh, the far forest uses
+  low-poly trees without shadows, and the daily simulation does less work.
+
 ## Controls
 | Action | Keys |
 |---|---|

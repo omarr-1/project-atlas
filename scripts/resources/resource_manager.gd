@@ -79,7 +79,13 @@ func _consumption(b: Building, id: String) -> float:
 
 ## One simulated day.
 func daily() -> void:
-	var all: Array = city.buildings.buildings.values()
+	# Roads are most of the buildings and need nothing: handle them first, sort only the rest.
+	var all: Array = []
+	for b: Building in city.buildings.buildings.values():
+		if b.def.is_road():
+			b.state = Building.State.OPERATING
+		else:
+			all.append(b)
 	all.sort_custom(func(a: Building, c: Building) -> bool:
 		var pa: int = PRIORITY.get(a.def.category, 9)
 		var pc: int = PRIORITY.get(c.def.category, 9)

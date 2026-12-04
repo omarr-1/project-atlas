@@ -7,7 +7,7 @@ extends Control
 const K := preload("res://scripts/ui/ui_kit.gd")
 
 const TIPS := [
-	"Avenues carry 2.5× more traffic than normal roads.",
+	"Tap a busy road and choose Upgrade to avenue: 2.5× more traffic.",
 	"A ! above someone's head means they have a request for you.",
 	"Build wonders before Valoria, Korvath and Lumen do!",
 	"Water pumps must stand next to the river.",
@@ -297,16 +297,16 @@ func _load(path: String) -> void:
 
 func _show_help() -> void:
 	var v := _card("How to play")
-	var r := K.rich("""[b]Your job:[/b] grow a happy, rich city — and outshine three rival cities.
-• [b]Zones[/b]: paint Homes, Shops and Industry next to roads. Developers build when the demand bars (bottom right) are high.
-• [b]Roads[/b] carry power and water and must reach the highway. Busy streets jam: build avenues and second routes.
-• [b]Power & water[/b]: power plants, and water pumps by the river. Shortages switch buildings off.
-• [b]Services[/b], parks and short commutes keep people happy; pollution and high taxes don't.
-• [b]People[/b]: click anyone in the street. A [b]![/b] means they have a request with a reward.
-• [b]Wonders & rivals[/b]: race Valoria, Korvath and Lumen for world wonders; trade, sign pacts or fight.
+	var r := K.rich(("""[b]Your job:[/b] grow a small town into a great, happy city.
+• [b]Homes[/b] bring citizens. [b]Business[/b] (shops, offices, factories, tech) gives jobs and taxes. Everything needs a [b]road[/b].
+• [b]Supplies[/b]: keep the meter at 100%% with power plants, water pumps (by the river) and farms.
+• [b]Services[/b] and [b]Fun[/b] (parks, culture, wonders) keep people happy.
+• [b]Maths[/b]: upgrades need a foundation check. Tap [b]?[/b] bubbles for brain teasers and gold coins for bonus cash.
+• [b]People[/b]: tap anyone in the street. A [b]![/b] means they have a request with a reward.
+• [b]Rivals[/b]: at %d citizens, Valoria, Korvath and Lumen notice you: trade, race for wonders, defend your town.
 
-[b]Camera:[/b] WASD move · Q/E or right-drag rotate · mouse wheel zoom
-[b]Build:[/b] R rotate · M move · T roads · X bulldoze · Space pause · 1/2/3 speed · Tab dashboard""", 16)
+[b]Camera:[/b] WASD move · Q/E rotate · mouse wheel zoom
+[b]Build:[/b] R rotate · M move · T roads · X bulldoze · Space pause · 1/2/3 speed · Tab dashboard""" % int(DiplomacyManager.NOTICE_POPULATION)), 16)
 	r.custom_minimum_size = Vector2(640, 0)
 	v.add_child(r)
 	_button(v, "Back", _show_main, K.BTN_GREY, 150, 52, 15)

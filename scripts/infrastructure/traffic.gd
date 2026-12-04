@@ -94,7 +94,8 @@ func _balance_count() -> void:
 		var base := city.commute.commuters / 6.0 if not city.showcase else 300.0 / 6.0
 		if base < 1.0:
 			base = city.population.population / 14.0
-		want = mini(mini(int(base * activity) + 2, MAX_CARS), roads.size() / 2)
+		var cap := [30, 50, MAX_CARS][clampi(Game.graphics_quality, 0, 2)] as int
+		want = mini(mini(int(base * activity) + 2, cap), roads.size() / 2)
 	while _cars.size() > want:
 		_remove(_cars.size() - 1)
 	var tries := 0
@@ -138,26 +139,61 @@ func _extend_wander(c: Dictionary) -> void:
 	c.path = keep
 
 
-func _make_car(name: String) -> Node3D:
+static var _car_meshes: Dictionary = {}   # car model -> merged ArrayMesh (body, wheels, headlights)
+
+
+## One mesh per car model: all its parts merged by material, headlights included, so a car
+## is one object to draw instead of six or seven.
+func _car_mesh(name: String) -> Mesh:
+	if _car_meshes.has(name):
+		return _car_meshes[name]
 	var node := _scene(name).instantiate() as Node3D
-	node.scale = Vector3.ONE * 1.25
-	for gi in node.find_children("*", "GeometryInstance3D", true, false):
-		var g := gi as GeometryInstance3D
-		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		g.visibility_range_end = 320.0
-	add_child(node)
-	# Headlights (dark by day).
+	var tools: Dictionary = {}   # Material -> SurfaceTool
+	var order: Array[Material] = []
+	for n in node.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var t := mi.transform
+		var p := mi.get_parent()
+		while p != node and p is Node3D:
+			t = (p as Node3D).transform * t
+			p = p.get_parent()
+		for si in mi.mesh.get_surface_count():
+			var mat: Material = mi.get_active_material(si)
+			if not tools.has(mat):
+				var st := SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				tools[mat] = st
+				order.append(mat)
+			(tools[mat] as SurfaceTool).append_from(mi.mesh, si, t)
+	# Headlights (dark by day, glow at night).
 	var box := BuildingVisuals.local_aabb(node)
-	var mat := StylesCivic.lamp_material()
+	var lamp := StylesCivic.lamp_material()
+	var lst := SurfaceTool.new()
+	lst.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for side in [-1.0, 1.0]:
-		var l := MeshInstance3D.new()
 		var m := BoxMesh.new()
 		m.size = Vector3(0.14, 0.08, 0.04)
-		l.mesh = m
-		l.material_override = mat
-		l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		l.position = Vector3(box.get_center().x + side * box.size.x * 0.3, box.position.y + box.size.y * 0.32, box.end.z + 0.01)
-		node.add_child(l)
+		lst.append_from(m, 0, Transform3D(Basis(), Vector3(box.get_center().x + side * box.size.x * 0.3, box.position.y + box.size.y * 0.32, box.end.z + 0.01)))
+	var out := ArrayMesh.new()
+	for mat in order:
+		(tools[mat] as SurfaceTool).commit(out)
+		out.surface_set_material(out.get_surface_count() - 1, mat)
+	lst.commit(out)
+	out.surface_set_material(out.get_surface_count() - 1, lamp)
+	node.free()
+	_car_meshes[name] = out
+	return out
+
+
+func _make_car(name: String) -> Node3D:
+	var node := Node3D.new()
+	node.scale = Vector3.ONE * 1.25
+	var mi := MeshInstance3D.new()
+	mi.mesh = _car_mesh(name)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 320.0
+	node.add_child(mi)
+	add_child(node)
 	return node
 
 

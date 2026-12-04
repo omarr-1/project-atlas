@@ -8,6 +8,10 @@ const DIR := "res://assets/nature/%s.glb"
 const LEAFY := ["tree_oak", "tree_default", "tree_detailed", "tree_fat", "tree_tall", "tree_plateau"]
 const FALL := ["tree_oak_fall", "tree_default_fall", "tree_detailed_fall"]
 const PINES := ["tree_pineRoundB", "tree_pineTallA", "tree_pineDefaultA", "tree_cone", "tree_simple"]
+## Low-poly picks for the far forest (50–130 triangles each).
+const FAR_LEAFY := ["tree_fat", "tree_tall", "tree_default"]
+const FAR_FALL := ["tree_default_fall"]
+const FAR_PINES := ["tree_pineTallA", "tree_simple", "tree_cone"]
 const SMALL_TREES := ["tree_small", "tree_simple", "tree_oak", "tree_default"]
 const BUSHES := ["plant_bushLarge", "plant_bush", "plant_bushDetailed", "grass_large"]
 const ROCKS := ["rock_largeA", "rock_tallB", "stone_largeC", "stump_round", "log"]
