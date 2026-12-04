@@ -48,6 +48,11 @@ func _run() -> void:
 	hud.dialogs.visible = false
 	city.clock.set_speed(1)
 	var focus := city.buildings.grid.cell_to_world(Vector2i(48, 48))
+	# Warm-up: the first frames compile shaders and load models; don't count them.
+	city.camera_rig.focus(focus, 90.0, true)
+	await _wait(3.0)
+	city.camera_rig.focus(focus, 35.0, true)
+	await _wait(2.0)
 	for q in [0, 1, 2]:
 		Game.graphics_quality = q
 		Game.apply_graphics(city.get_node("WorldEnvironment").environment, city.get_node("Sun"), get_viewport())
@@ -82,10 +87,12 @@ func _run() -> void:
 	for i in 20:
 		hud.refresh()
 	_out("  %-12s %.2f" % ["HUD refresh", (Time.get_ticks_usec() - t2) / 20000.0])
+	city.sync_simulation = true
 	var t3 := Time.get_ticks_usec()
 	for i in 5:
 		city._on_day(i)
-	_out("  %-12s %.2f  (one simulated day)" % ["Daily tick", (Time.get_ticks_usec() - t3) / 5000.0])
+	city.sync_simulation = false
+	_out("  %-12s %.2f  (one simulated day, all of it; in play it is spread over 3 frames)" % ["Daily tick", (Time.get_ticks_usec() - t3) / 5000.0])
 	Game.graphics_quality = saved_quality
 	var path := ProjectSettings.globalize_path("res://benchmark_result.txt")
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -101,6 +108,8 @@ func _measure(label: String) -> void:
 	var worst := 0.0
 	var times: Array[float] = []
 	var proc := 0.0
+	var spikes := 0
+	var spikes_day := 0
 	var t_start := Time.get_ticks_usec()
 	var last := t_start
 	while Time.get_ticks_usec() - t_start < int(SECONDS_PER_VIEW * 1e6):
@@ -111,6 +120,10 @@ func _measure(label: String) -> void:
 		frames += 1
 		times.append(dt)
 		worst = maxf(worst, dt)
+		if dt > 25.0:
+			spikes += 1
+			if Engine.get_process_frames() - city.last_day_frame <= 2:
+				spikes_day += 1
 		proc += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 	times.sort()
 	var p99 := times[int(times.size() * 0.99) - 1] if times.size() > 2 else worst
@@ -118,7 +131,7 @@ func _measure(label: String) -> void:
 	var vp := get_viewport().get_viewport_rid()
 	var info := func(kind: int) -> int:
 		return RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, kind)
-	_out("  %-13s %5.0f fps   avg %5.1f ms   1%% worst %5.1f ms   max %5.1f ms   scripts %4.1f ms   draws %d   tris %dk" % [
-		label, frames / secs, secs * 1000.0 / frames, p99, worst, proc / frames,
+	_out("  %-13s %5.0f fps   avg %5.1f ms   1%% worst %5.1f ms   max %5.1f ms   hitches>25ms %d (%d on day ticks)   draws %d   tris %dk" % [
+		label, frames / secs, secs * 1000.0 / frames, p99, worst, spikes, spikes_day,
 		info.call(RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
 		info.call(RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000])

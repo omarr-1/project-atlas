@@ -85,6 +85,13 @@ func _ready() -> void:
 			add_child(load("res://scripts/core/benchmark.gd").new())
 
 
+var _commute_pending := false
+## Frame of the last daily simulation step (the benchmark uses it to explain slow frames).
+var last_day_frame := -1
+## Set by tools that step many days in one go (CityBot): run every daily step immediately.
+var sync_simulation := false
+
+
 func _connect_signals() -> void:
 	clock.day_passed.connect(_on_day)
 	clock.month_passed.connect(func(_d: int) -> void:
@@ -148,19 +155,33 @@ func _new_city() -> void:
 
 ## Runs the systems in dependency order. One call = one game day.
 func _on_day(_day: int) -> void:
+	last_day_frame = Engine.get_process_frames()
 	if _is_over:
 		return
 	for src in mods.expire(clock.day):
 		notify("Effect ended: %s" % src, "info")
+	# The day's work is spread over three frames so a single frame never carries all of it
+	# (it showed up as a hitch). Tools that step many days at once run it all immediately.
 	infrastructure.update()
 	population.count_capacity()
 	resources.daily()
-	environment.daily()
-	# Commuting is the most expensive daily step and changes slowly: every other day.
-	if clock.day % 2 == 0 or commute.commuters == 0:
-		commute.daily()
+	if sync_simulation:
+		environment.daily()
+		if clock.day % 2 == 0 or commute.commuters == 0:
+			commute.daily()
 	population.daily()
 	economy.daily()
+	if not sync_simulation:
+		await get_tree().process_frame
+		if not is_inside_tree() or _is_over:
+			return
+		environment.daily()
+		# Commuting is the most expensive step and changes slowly: every other day.
+		if clock.day % 2 == 0 or commute.commuters == 0:
+			commute.daily()
+		await get_tree().process_frame
+		if not is_inside_tree() or _is_over:
+			return
 	culture.daily()
 	npcs.daily()
 	if not showcase:

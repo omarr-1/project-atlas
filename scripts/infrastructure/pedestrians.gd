@@ -224,37 +224,59 @@ func _assign_avatars() -> void:
 	var wanted := {}
 	for e: Array in near.slice(0, AVATARS):
 		wanted[int(e[1])] = true
-	# Free avatars whose walker is gone or no longer wanted.
+	# Avatars no longer wanted go back to a hidden spare pool (re-used, never freed: creating
+	# a skinned character costs a few milliseconds, which showed up as stutter).
 	var by_person := {}
 	for av in _avatar_pool:
 		if wanted.has(int(av.person)):
 			by_person[int(av.person)] = av
 		else:
-			(av.node as Node3D).queue_free()
+			(av.node as Node3D).visible = false
+			if av.anim:
+				(av.anim as AnimationPlayer).pause()
+			if not _spare.has(av.model):
+				_spare[av.model] = []
+			(_spare[av.model] as Array).append(av)
 	_avatar_pool.clear()
+	var created := 0
 	for id: int in wanted:
 		if by_person.has(id):
 			_avatar_pool.append(by_person[id])
 			continue
 		var p := person(id)
-		var scene := _scene(_model_of(p))
-		if scene == null:
-			continue
-		var node := scene.instantiate() as Node3D
-		add_child(node)
-		var anim: AnimationPlayer = null
-		var aps := node.find_children("*", "AnimationPlayer", true, false)
-		if not aps.is_empty():
-			anim = aps[0]
-			anim.play("walk")
-			anim.seek(randf() * 0.8)
-		_avatar_pool.append({"node": node, "anim": anim, "person": id})
+		var model := _model_of(p)
+		var av: Dictionary = {}
+		if _spare.has(model) and not (_spare[model] as Array).is_empty():
+			av = (_spare[model] as Array).pop_back()
+		else:
+			# At most a few new characters per update, so the cost is spread over time.
+			if created >= MAX_NEW_AVATARS:
+				continue
+			var scene := _scene(model)
+			if scene == null:
+				continue
+			var node := scene.instantiate() as Node3D
+			add_child(node)
+			created += 1
+			var anim: AnimationPlayer = null
+			var aps := node.find_children("*", "AnimationPlayer", true, false)
+			if not aps.is_empty():
+				anim = aps[0]
+			av = {"node": node, "anim": anim, "model": model}
+		av.person = id
+		(av.node as Node3D).visible = true
+		if av.anim:
+			(av.anim as AnimationPlayer).play("walk")
+			(av.anim as AnimationPlayer).seek(randf() * 0.8)
+		_avatar_pool.append(av)
 	_avatar_ids.clear()
 	for av in _avatar_pool:
 		_avatar_ids[int(av.person)] = av
 
 
 var _avatar_ids: Dictionary = {}   # person id -> avatar
+var _spare: Dictionary = {}        # model -> Array of hidden avatars ready for re-use
+const MAX_NEW_AVATARS := 3
 
 
 func _upload() -> void:

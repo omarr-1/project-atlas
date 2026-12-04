@@ -64,6 +64,7 @@ func setup_city() -> void:
 
 
 func run(days: int) -> void:
+	city.sync_simulation = true
 	setup_city()
 	var extra_done := false
 	for d in days:
@@ -85,3 +86,4 @@ func run(days: int) -> void:
 				city.buildings.buildings.size()]
 			print(line)
 			log_lines.append(line)
+	city.sync_simulation = false
