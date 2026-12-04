@@ -353,7 +353,7 @@ func refresh() -> void:
 	_date.text = "%s  ·  %s" % [city.clock.date_text(), city.daynight.clock_text()]
 	_refresh_goal()
 	if info_panel and info_panel.visible:
-		info_panel.refresh()
+		info_panel.auto_refresh()
 	if _overlay_mode != "" and city.clock.day % 5 == 0:
 		_apply_overlay()
 

@@ -25,6 +25,27 @@ func setup(p_city: City) -> void:
 	visible = false
 	city.construction.selection_changed.connect(show_building)
 	city.construction.person_selected.connect(show_person)
+	city.builders.jobs_changed.connect(auto_refresh)
+
+
+var _pending := false
+
+
+## Periodic refresh: rebuilding the panel under the mouse would swallow clicks on its buttons,
+## so wait until the pointer leaves it.
+func auto_refresh() -> void:
+	if not visible:
+		return
+	if get_global_rect().has_point(get_global_mouse_position()):
+		_pending = true
+	else:
+		refresh()
+
+
+func _process(_delta: float) -> void:
+	if _pending and visible and not get_global_rect().has_point(get_global_mouse_position()):
+		_pending = false
+		refresh()
 
 
 func show_person(id: int) -> void:
