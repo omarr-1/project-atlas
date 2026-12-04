@@ -17,6 +17,9 @@ const TIPS := [
 	"Rush hour is at 8:00 and 17:30. Watch the streets fill up!",
 	"A Defense Command keeps Korvath's raiders away.",
 	"Parks and plazas add culture, and culture brings tourists.",
+	"Tap the gold coin bubbles over shops and factories to collect bonus cash.",
+	"Upgrades need a foundation check: solve it and get 15% of the price back!",
+	"Three right answers in a row give a 25% streak bonus.",
 ]
 
 var _panel: VBoxContainer
@@ -256,6 +259,19 @@ func _show_new() -> void:
 	_name_edit.add_theme_font_size_override("font_size", 22)
 	_name_edit.max_length = 28
 	v.add_child(_name_edit)
+	v.add_child(K.label("Maths problems level", 17))
+	var mrow := K.hbox(8)
+	v.add_child(mrow)
+	var mbtns: Array[Button] = []
+	for i in 4:
+		var mi := i
+		var mb := _button(mrow, Game.MATH_LEVEL_NAMES[i], func() -> void:
+			Game.math_level = mi
+			Game.save_settings()
+			for j in mbtns.size():
+				K.set_active(mbtns[j], j == mi), K.BTN_PURPLE, 0, 46, 13)
+		mbtns.append(mb)
+		K.set_active(mb, i == Game.math_level)
 	var row := K.hbox(10)
 	v.add_child(row)
 	_button(row, "Let's build!", func() -> void: Game.start_new_city(_name_edit.text, not Game.tutorial_done), K.BTN_GREEN, 260, 58, 18)

@@ -69,6 +69,14 @@ Full design: `docs/ARCHITECTURE.md`. Player guide: `README.md`.
   assets/fonts: Boldonse (K.font_title: titles, buttons, pill numbers) and Outfit Bold (body). Top bar =
   city badge + speed buttons (left) and resource pills with GameIcon icons (right); news feed top centre.
 
+- Maths & rewards: MathProblems (scripts/education) builds word problems {question, answer, choices[4], correct,
+  hint, explanation, topic, sketch} for level 0/1/2, harder with `step`; MathProblems._finish makes the choices.
+  RewardsManager (city.rewards, Systems/Rewards, daily after npcs): coins per building uid, teaser_uid, maths
+  score/streak. BuildingBubbles (HUD) draws coin / upgrade / ? bubbles in screen space. HUD.foundation_check(b)
+  gates upgrades behind a problem (InfoPanel upgrade button); HUD.brain_teaser(b); Dialogs.show_math draws the
+  window with ProblemSketch. Game.math_level (0-2 fixed, 3 grows with the city) in settings.
+- Building uids are renumbered on load: City._apply_save builds uid_map (old -> new) for anything saved by uid.
+
 ## Gotchas
 - Static/const can't hold class_name refs in const → use preload(...) (see `const K := preload(...)`).
 - Typed-inference warnings are errors in this setup: annotate `var x: T = dict[...]`.

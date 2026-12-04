@@ -128,6 +128,96 @@ func show_event(e: EventDef) -> void:
 	_layout()
 
 
+# ---------------------------------------------------------------- maths
+## A maths problem window. opts:
+##   title, color, intro (one line above the problem),
+##   on_answer: Callable(ok: bool) -> String  (reward text to show),
+##   on_retry: Callable() (optional: offers "Try another" after a wrong answer)
+func show_math(p: Dictionary, opts: Dictionary) -> void:
+	if _open:
+		close()
+	Sound.play("event")
+	_show(String(opts.get("title", "Brain teaser")), opts.get("color", K.BTN_BLUE))
+	var r := city.rewards
+	var info := K.hbox(8)
+	info.add_child(K.stamp(MathProblems.LEVEL_NAMES[int(p.level)], K.BTN_PURPLE, 0.0))
+	info.add_child(K.stamp(String(p.topic), K.BTN_BLUE, 0.0))
+	if r.streak >= 2:
+		info.add_child(K.stamp("Streak x%d" % r.streak, K.BTN_ORANGE, 0.0))
+	_stamp_slot.add_child(GameIcon.new("star", 34))
+	_body.add_child(info)
+	if opts.has("intro"):
+		_body.add_child(K.label(String(opts.intro), 14, K.MUTED, true))
+	if String((p.sketch as Dictionary).get("type", "none")) != "none":
+		var sk := ProblemSketch.new(p.sketch)
+		sk.custom_minimum_size = Vector2(560, 190)
+		_body.add_child(sk)
+	_body.add_child(K.label(String(p.question), 18, K.TEXT, true))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	_body.add_child(grid)
+	var result := K.vbox(6)
+	var buttons: Array[Button] = []
+	var hint_label := K.label("Hint: " + String(p.hint), 15, K.ACCENT, true)
+	hint_label.visible = false
+	var answered := [false]
+	for i in (p.choices as Array).size():
+		var idx := i
+		var b := K.button(String(p.choices[i]), func() -> void:
+			if answered[0]:
+				return
+			answered[0] = true
+			var ok := idx == int(p.correct)
+			for j in buttons.size():
+				buttons[j].disabled = true
+			K.color_button(buttons[int(p.correct)], K.BTN_GREEN)
+			buttons[int(p.correct)].disabled = false
+			if not ok:
+				K.color_button(buttons[idx], K.BTN_RED)
+				buttons[idx].disabled = false
+			var reward: String = (opts.on_answer as Callable).call(ok)
+			Sound.play("success" if ok else "error")
+			_math_result(result, p, ok, reward, opts)
+			, "", K.BTN_BLUE)
+		b.custom_minimum_size = Vector2(275, 58)
+		b.add_theme_font_size_override("font_size", 17)
+		buttons.append(b)
+		grid.add_child(b)
+	var hint_btn := K.button("Hint", func() -> void:
+		hint_label.visible = true
+		_layout(), "Show the formula", K.BTN_GREY)
+	hint_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_body.add_child(hint_btn)
+	_body.add_child(hint_label)
+	_body.add_child(result)
+	_layout()
+
+
+func _math_result(box: VBoxContainer, p: Dictionary, ok: bool, reward: String, opts: Dictionary) -> void:
+	K.clear(box)
+	box.add_child(HSeparator.new())
+	if ok:
+		box.add_child(K.outlined(K.title("Correct!", 26), 7, K.BTN_GREEN))
+		if reward != "":
+			box.add_child(K.label(reward, 17, K.GOOD, true))
+	else:
+		box.add_child(K.outlined(K.title("Not quite!", 26), 7, K.BTN_RED))
+		box.add_child(K.label("The right answer is %s." % String(p.choices[int(p.correct)]), 17, K.TEXT, true))
+		if reward != "":
+			box.add_child(K.label(reward, 15, K.MUTED, true))
+	box.add_child(K.label("How it works: " + String(p.explanation), 15, K.ACCENT, true))
+	var row := K.hbox(10)
+	box.add_child(row)
+	if not ok and opts.has("on_retry"):
+		row.add_child(K.button("Try another", func() -> void: (opts.on_retry as Callable).call(), "A new problem", K.BTN_GREEN))
+		row.add_child(K.button("Later", close, "", K.BTN_GREY))
+	else:
+		row.add_child(K.button("Great!" if ok else "OK", close, "", K.BTN_GREEN if ok else K.BTN_BLUE))
+	_layout()
+
+
 # ---------------------------------------------------------------- diplomacy
 ## A rival's message. options = [{label, detail, cb}]
 func show_proposal(title: String, text: String, options: Array) -> void:
@@ -243,6 +333,18 @@ func show_settings() -> void:
 			K.set_active(qb, true)
 		qrow.add_child(qb)
 	_body.add_child(qrow)
+	var mrow := K.hbox(8)
+	mrow.add_child(K.label("Maths level", 15))
+	for i in 4:
+		var mi := i
+		var mb := K.button(Game.MATH_LEVEL_NAMES[i], func() -> void:
+			Game.math_level = mi
+			Game.save_settings()
+			show_settings(), ["Add, subtract, multiply, areas", "Volumes, percentages, equations", "Cylinders, loads, Pythagoras, trigonometry", "Starts easy and gets harder as your city grows"][i], K.BTN_PURPLE)
+		if i == Game.math_level:
+			K.set_active(mb, true)
+		mrow.add_child(mb)
+	_body.add_child(mrow)
 	_body.add_child(_slider("Camera speed", Game.camera_speed, 0.3, 3.0, func(v: float) -> void:
 		Game.camera_speed = v
 		Game.save_settings()))

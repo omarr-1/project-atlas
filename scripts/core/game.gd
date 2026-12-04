@@ -16,6 +16,9 @@ var graphics_quality: int = 1
 var tutorial_done: bool = false
 ## Start the next new city with the tutorial.
 var tutorial_requested: bool = false
+## Maths level: 0 primary, 1 middle, 2 high school, 3 grows with the city (default).
+var math_level: int = 3
+const MATH_LEVEL_NAMES := ["Primary", "Middle", "High school", "Grows with city"]
 const QUALITY_NAMES := ["Low", "Medium", "High"]
 
 ## Input actions: name -> list of physical keys / mouse buttons.
@@ -99,6 +102,7 @@ func save_settings() -> void:
 	cfg.set_value("display", "show_grid_always", show_grid_always)
 	cfg.set_value("display", "graphics_quality", graphics_quality)
 	cfg.set_value("game", "tutorial_done", tutorial_done)
+	cfg.set_value("game", "math_level", math_level)
 	cfg.save(SETTINGS_PATH)
 
 
@@ -111,6 +115,7 @@ func load_settings() -> void:
 	show_grid_always = bool(cfg.get_value("display", "show_grid_always", false))
 	graphics_quality = clampi(int(cfg.get_value("display", "graphics_quality", 1)), 0, 2)
 	tutorial_done = bool(cfg.get_value("game", "tutorial_done", false))
+	math_level = clampi(int(cfg.get_value("game", "math_level", 3)), 0, 3)
 
 
 ## Applies the graphics preset to a city's environment, sun and viewport.

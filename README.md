@@ -36,6 +36,13 @@ A 3D city-building and management strategy game made with Godot 4.
     street to make it a four-lane avenue (2.5× capacity). Click a road to see its traffic.
 16. **Day & night** — the sun sets, windows and street lamps light up, cars switch on their headlights, and
     streets fill up at the 8:00 and 17:30 rush hours and empty at night. The clock is next to the date.
+17. **Bubbles & maths** — bubbles float over buildings: a **gold coin** (shops/factories made a bonus: tap to
+    collect), a **green arrow** (this building can be upgraded and you can afford it) and a **blue ?** (a brain
+    teaser). Upgrading asks a **foundation check** maths problem first: a right answer upgrades it and gives 15%
+    back; a wrong one costs nothing and shows the worked solution. Brain teasers pay a cash reward; 3 right
+    answers in a row add 25%. Levels: Primary, Middle, High school or *Grows with city* (choose when founding a
+    city or in Settings). 18 kinds of problems: areas, perimeters, volumes, percentages, equations, ratios,
+    units, cylinders, loads, Pythagoras, trigonometry and growth, most with a labelled drawing.
 13. **Tutorial** — runs on your first city, or any time from the main menu (*Tutorial*).
 
 Citizens walk the sidewalks and cars drive the streets (both purely visual). If the game runs slowly, open

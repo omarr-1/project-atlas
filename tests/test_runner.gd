@@ -348,6 +348,62 @@ func test_city() -> void:
 	check(city.daynight.night < 0.1 and city.daynight.activity() > 0.8 and city.daynight.is_rush_hour(), "8:00 is bright rush hour")
 	check(city.daynight.clock_text() == "08:00", "clock shows the time")
 	var avenue_cell := busiest
+	print("-- maths & rewards")
+	var mrng := RandomNumberGenerator.new()
+	mrng.seed = 5
+	var bad_problems := 0
+	var topics := {}
+	for lv in 3:
+		for step in [1, 2, 4]:
+			for n in 120:
+				var mp := MathProblems.make(lv, step, mrng, "clinic")
+				topics[mp.topic] = true
+				var ch: Array = mp.choices
+				var uniq := {}
+				for c in ch:
+					uniq[c] = true
+				var ans := float(mp.answer)
+				if ch.size() != 4 or uniq.size() != 4 or int(mp.correct) < 0 or int(mp.correct) > 3 \
+						or ch[int(mp.correct)] != MathProblems._fmt(ans, mp.unit) or is_nan(ans) or ans < 0.0 \
+						or String(mp.question) == "" or String(mp.explanation) == "":
+					bad_problems += 1
+					if bad_problems < 4:
+						print("    bad: ", mp.topic, " ", mp.question, " ", ch, " ", mp.correct)
+	check(bad_problems == 0, "1080 maths problems are well-formed (%d bad)" % bad_problems)
+	check(topics.size() >= 17, "18 kinds of problems across 3 levels (%d)" % topics.size())
+	check(MathProblems._f(1250.0) == "1,250" and MathProblems._f(2.5) == "2.5" and MathProblems._f(0.25) == "0.25", "numbers are formatted nicely")
+	check(MathProblems.level_for(3, 100, 1) == 0 and MathProblems.level_for(3, 3000, 2) == 2 and MathProblems.level_for(1, 9000, 3) == 1, "levels: fixed or growing with the city")
+	var rw := city.rewards
+	var shop_def: BuildingDef = Catalog.in_category(BuildingDef.Category.COMMERCIAL)[0]
+	for y in range(28, 68):
+		for x in range(28, 68):
+			if bm.count(shop_def.id) < 3 and bm.check_placement(shop_def, Vector2i(x, y), 0) == "":
+				bm.place(shop_def, Vector2i(x, y), 0, false)
+	for i in 60:
+		for sb: Building in bm.buildings.values():
+			if sb.def.category == BuildingDef.Category.COMMERCIAL:
+				sb.state = Building.State.OPERATING
+		rw.daily()
+	check(not rw.coins.is_empty(), "coin bubbles appear over workplaces (%d)" % rw.coins.size())
+	var cuid: int = rw.coins.keys()[0]
+	var m_coin := city.economy.money
+	var got := rw.collect_coin(cuid)
+	check(got > 0.0 and city.economy.money > m_coin and not rw.coins.has(cuid), "tapping a coin collects it (+$%d)" % got)
+	rw._next_teaser = 0
+	rw.teaser_uid = -1
+	rw.daily()
+	check(rw.teaser_uid >= 0, "a brain teaser appears")
+	rw.streak = 0
+	rw.record(true)
+	rw.record(true)
+	var m_t := city.economy.money
+	var paid := rw.finish_teaser(true, 1)
+	check(paid > rw.teaser_reward(1) and city.economy.money > m_t and rw.teaser_uid == -1, "solving a teaser pays, with a streak bonus")
+	check(rw.finish_teaser(false, 1) == 0.0 and rw.streak == 0, "a wrong answer pays nothing and ends the streak")
+	city.hud.bubbles._sync()
+	check(city.hud.bubbles._bubbles.size() > 0, "bubbles are shown over buildings (%d)" % city.hud.bubbles._bubbles.size())
+	var answered_keep := rw.answered
+	var coins_keep := rw.coins.size()
 	print("-- npc requests")
 	var npcs := city.npcs
 	npcs.state[&"leila"].cooldown = 0
@@ -381,6 +437,7 @@ func test_city() -> void:
 	print("-- save")
 	# --- Save / load round trip
 	var data := city.serialize()
+	var city_save_coins: int = (data.rewards.coins as Dictionary).size()
 	data["version"] = SaveManager.VERSION
 	data["game"] = SaveManager.GAME_ID
 	check(SaveManager.validate(data) == "", "save data validates")
@@ -413,6 +470,8 @@ func test_city() -> void:
 	check(c2.npcs.state[&"karim"].active.get("text", "") == karim_q.get("text", "-") and (c2.npcs.state[&"leila"].done as Array).size() == 1, "npc requests restored")
 	check(c2.buildings.building_at(avenue_cell).level == 2, "avenues are saved")
 	check(is_equal_approx(c2.daynight.time_of_day, 8.0 / 24.0), "time of day saved")
+	print("    rewards: ", c2.rewards.answered, "/", answered_keep, " coins ", c2.rewards.coins.size(), "/", coins_keep, " saved ", city_save_coins)
+	check(c2.rewards.answered == answered_keep and c2.rewards.coins.size() == coins_keep, "maths score and coins are saved")
 	var bad := {"game": "OTHER"}
 	check(SaveManager.validate(bad) != "", "invalid save rejected")
 	c2.queue_free()

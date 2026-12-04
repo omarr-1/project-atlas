@@ -38,6 +38,8 @@ var mods := Modifiers.new()
 @onready var npcs: NpcManager = $Systems/Npcs
 ## Commuting simulation (congestion); `traffic` is the visual cars.
 @onready var commute: TrafficManager = $Systems/Commute
+## Coin bubbles, brain teasers and the maths score.
+@onready var rewards: RewardsManager = $Systems/Rewards
 @onready var hud: CanvasLayer = $HUD
 @onready var traffic: Traffic = $Traffic
 @onready var pedestrians: Pedestrians = $Pedestrians
@@ -51,7 +53,7 @@ func _ready() -> void:
 	var grid := CityGrid.new(Vector2i(96, 96))
 	grid.districts.append(Progression.START_DISTRICT)
 	buildings.grid = grid
-	for sys: Node in [infrastructure, resources, population, environment, economy, zoning, research, events, progression, culture, diplomacy, npcs, commute]:
+	for sys: Node in [infrastructure, resources, population, environment, economy, zoning, research, events, progression, culture, diplomacy, npcs, commute, rewards]:
 		sys.call("setup", self)
 	if not save.is_empty():
 		progression.deserialize(save.get("progression", {}))
@@ -157,6 +159,8 @@ func _on_day(_day: int) -> void:
 	economy.daily()
 	culture.daily()
 	npcs.daily()
+	if not showcase:
+		rewards.daily()
 	zoning.daily()
 	research.daily()
 	progression.daily()
@@ -340,7 +344,7 @@ func serialize() -> Dictionary:
 		"economy": economy.serialize(), "resources": resources.serialize(), "population": population.serialize(),
 		"research": research.serialize(), "events": events.serialize(), "progression": progression.serialize(),
 		"culture": culture.serialize(), "diplomacy": diplomacy.serialize(), "npcs": npcs.serialize(),
-		"time_of_day": daynight.time_of_day,
+		"time_of_day": daynight.time_of_day, "rewards": rewards.serialize(),
 		"camera": {"x": camera_rig.target.x, "z": camera_rig.target.z},
 	}
 
@@ -350,6 +354,7 @@ func _apply_save(d: Dictionary) -> void:
 	mods.deserialize(d.get("mods", {}))
 	terrain.districts_changed()
 	var skipped := 0
+	var uid_map := {}   # uid in the save -> uid now (they are renumbered on load)
 	var list: Array = d.get("buildings", [])
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("uid", 0)) < int(b.get("uid", 0)))
 	for e: Dictionary in list:
@@ -369,6 +374,7 @@ func _apply_save(d: Dictionary) -> void:
 			skipped += 1
 			continue
 		var b := buildings.place(def, origin, rot, false, true)
+		uid_map[int(e.get("uid", -1))] = b.uid
 		b.level = clampi(int(e.get("level", 1)), 1, 5)
 		if def.is_road() and b.level >= 2:
 			b._rebuild_model()
@@ -388,6 +394,7 @@ func _apply_save(d: Dictionary) -> void:
 	diplomacy.deserialize(d.get("diplomacy", []))
 	npcs.deserialize(d.get("npcs", {}))
 	daynight.time_of_day = clampf(float(d.get("time_of_day", 0.32)), 0.0, 1.0)
+	rewards.deserialize(d.get("rewards", {}), uid_map)
 	events.deserialize(d.get("events", {}))
 	clock.day = int(d.clock.get("day", 0))
 	clock._last_month = int(clock.date_dict().month)

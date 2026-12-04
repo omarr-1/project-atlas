@@ -131,10 +131,8 @@ func refresh() -> void:
 	if up.has("cost"):
 		var label := "Upgrade to %s" % (up.to as BuildingDef).display_name if up.has("to") else "Upgrade to level %d" % int(up.level)
 		var ub := K.button("%s (%s)" % [label, City.fmt_money(float(up.cost))], func() -> void:
-			var why := city.construction.upgrade(building)
-			if why != "":
-				city.notify(why, "error")
-			refresh())
+			(city.hud as HUD).foundation_check(building)
+			refresh(), "Solve the foundation check to build it (and get 15% back)", K.BTN_GREEN)
 		ub.disabled = not city.economy.can_afford(float(up.cost))
 		row.add_child(ub)
 	else:

@@ -1,4 +1,5 @@
 extends Node
+const K := preload("res://scripts/ui/ui_kit.gd")
 ## Dev tool: renders screenshots.
 ##   godot --path . res://tools/shot.tscn -- <menu|city|play> <out.png> [days]
 ## "play" runs a scripted city for N days (zones, power, water, services) and prints statistics.
@@ -35,6 +36,59 @@ func _ready() -> void:
 			print("player culture %d rate %.1f tourism %.1f defense %.0f score %d" % [city.culture.culture_total, city.culture.culture_rate, city.culture.tourism_rate, city.diplomacy.player_defense(), city.diplomacy.player_score()])
 			get_tree().quit()
 			return
+	if mode == "math":
+		CityBot.new(city).run(days)
+		if city.hud.tutorial:
+			city.hud.tutorial.finish()
+		if city.hud.dialogs.is_open():
+			city.hud.dialogs.close()
+		city.diplomacy._last_proposal_month = 999999
+		city.economy.money = 60000
+		var n := 0
+		for b: Building in city.buildings.buildings.values():
+			if b.def.category in [BuildingDef.Category.COMMERCIAL, BuildingDef.Category.INDUSTRIAL] and n < 6:
+				city.rewards.coins[b.uid] = 120.0
+				n += 1
+		var th: Building = null
+		for b: Building in city.buildings.buildings.values():
+			if b.def.id == &"town_hall":
+				th = b
+		city.rewards.teaser_uid = th.uid
+		city.rewards.changed.emit()
+		city.clock.set_speed(1)
+		var cam = city.camera_rig
+		cam.target = th.global_position
+		cam._target_goal = th.global_position
+		cam.distance = 70.0
+		cam._distance_goal = 70.0
+		await _wait(2.0)
+		await _save(out)
+		var svc: Building = null
+		for b: Building in city.buildings.buildings.values():
+			if not b.private and not b.def.is_road() and not city.construction.upgrade_info(b).has("error"):
+				svc = b
+		Game.math_level = int(OS.get_environment("MATH_LEVEL")) if OS.get_environment("MATH_LEVEL") != "" else 1
+		city.hud.foundation_check(svc)
+		await _wait(0.6)
+		await _save(out.replace(".png", "_check.png"))
+		city.hud.dialogs.close()
+		var rng2 := RandomNumberGenerator.new()
+		rng2.seed = 3
+		for kind in ["slab", "pillars", "lshape"]:
+			var pr: Dictionary = {"slab": MathProblems._slab_volume, "pillars": MathProblems._pillars, "lshape": MathProblems._l_area}[kind].call(rng2, 2, "school")
+			pr["level"] = 2 if kind == "pillars" else 1
+			MathProblems._finish(pr, rng2)
+			city.hud.dialogs.show_math(pr, {"title": "Brain teaser", "color": K.BTN_BLUE, "on_answer": func(ok: bool) -> String: return "You earned $600!" if ok else "", "on_retry": func() -> void: pass})
+			await _wait(0.4)
+			if kind == "pillars":
+				# press a wrong answer to show the worked solution
+				var grid: GridContainer = city.hud.dialogs._body.find_children("*", "GridContainer", true, false)[0]
+				(grid.get_child((int(pr.correct) + 1) % 4) as Button).pressed.emit()
+				await _wait(0.4)
+			await _save(out.replace(".png", "_%s.png" % kind))
+			city.hud.dialogs.close()
+		get_tree().quit()
+		return
 	if mode == "traffic":
 		CityBot.new(city).run(days)
 		if city.hud.tutorial:

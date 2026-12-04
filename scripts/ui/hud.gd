@@ -1,3 +1,4 @@
+class_name HUD
 extends CanvasLayer
 ## In-game interface: top status bar, construction menu, building info, dashboard, events,
 ## notifications, cursor tooltip and menus. Reads city state; sends commands to the systems.
@@ -28,6 +29,7 @@ var dashboard: Dashboard
 var dialogs: Dialogs
 var dashboard_button: Button
 var tutorial: Tutorial
+var bubbles: BuildingBubbles
 
 
 func setup(p_city: City) -> void:
@@ -37,6 +39,9 @@ func setup(p_city: City) -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = K.theme()
 	add_child(root)
+	bubbles = BuildingBubbles.new()
+	root.add_child(bubbles)
+	bubbles.setup(city, self)
 	_build_top_bar()
 	_build_goal_tracker()
 	_build_feed()
@@ -73,6 +78,51 @@ func setup(p_city: City) -> void:
 	refresh()
 	_refresh_speed()
 	_on_notified("Welcome to %s! Zone homes, connect roads and keep the lights on." % city.city_name, "info")
+
+
+# ---------------------------------------------------------------- maths
+## Upgrading asks a maths problem first. Right answer: upgrade + part of the price back.
+## Wrong answer: nothing is spent; try another problem whenever you like.
+func foundation_check(b: Building) -> void:
+	if b == null or not is_instance_valid(b):
+		return
+	var info := city.construction.upgrade_info(b)
+	if info.has("error"):
+		city.notify(String(info.error), "error")
+		return
+	var cost := float(info.cost)
+	if not city.economy.can_afford(cost):
+		city.notify("Not enough money for this upgrade (%s)" % City.fmt_money(cost), "error")
+		return
+	var p := city.rewards.new_problem(b.def.display_name, b.level)
+	dialogs.show_math(p, {
+		"title": "Foundation check", "color": K.BTN_ORANGE,
+		"intro": "Before the %s can grow, the engineers need your help. Right answer: upgrade for %s and %d%% back!" % [b.def.display_name, City.fmt_money(cost), roundi(RewardsManager.FOUNDATION_REFUND * 100)],
+		"on_answer": func(ok: bool) -> String:
+			var mult := city.rewards.record(ok)
+			if not ok:
+				return "No money was spent. The foundation must be right before we build!"
+			var why := city.construction.upgrade(b)
+			if why != "":
+				return why
+			var back := roundf(cost * RewardsManager.FOUNDATION_REFUND * mult)
+			city.economy.earn(back, "other")
+			return "Upgrade built! Perfect foundation: %s back%s." % [City.fmt_money(back), " (streak bonus!)" if mult > 1.0 else "",
+				],
+		"on_retry": func() -> void: foundation_check(b)})
+
+
+## The "?" bubble: an optional maths problem with a cash reward.
+func brain_teaser(b: Building) -> void:
+	var lv := city.rewards.level(b.level)
+	var p := city.rewards.new_problem(b.def.display_name, b.level)
+	var reward := city.rewards.teaser_reward(lv)
+	dialogs.show_math(p, {
+		"title": "Brain teaser", "color": K.BTN_BLUE,
+		"intro": "Solve it for %s (×1.25 on a streak of 3)." % City.fmt_money(reward),
+		"on_answer": func(ok: bool) -> String:
+			var money := city.rewards.finish_teaser(ok, lv)
+			return "You earned %s!" % City.fmt_money(money) if ok else "The teaser is gone, but another one will appear soon."})
 
 
 func start_tutorial() -> void:
