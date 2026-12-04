@@ -247,14 +247,16 @@ func refresh_status_icon() -> void:
 		_status.no_depth_test = true
 		_status.fixed_size = true
 		_status.pixel_size = 0.0009
-		_status.font_size = 22
+		_status.font_size = 34
 		_status.outline_size = 8
 		_status.modulate = Color(1.0, 0.55, 0.48)
 		_status.outline_modulate = Color(0.05, 0.14, 0.27, 0.9)
 		add_child(_status)
 	var top := BuildingVisuals.local_aabb(_model).end.y
 	_status.position.y = top + 2.0
-	_status.text = "⚠ " + STATE_TEXT[state]
+	# Just the warning sign over the map (the reason is in the info panel and the news):
+	# long text floating over the city ran into the HUD and panels.
+	_status.text = "⚠"
 	_status.visible = true
 
 

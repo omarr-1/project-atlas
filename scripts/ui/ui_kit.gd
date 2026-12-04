@@ -160,7 +160,18 @@ static func theme() -> Theme:
 	t.set_constant("outline_size", "Button", 6)
 	t.set_color("font_color", "Label", TEXT)
 	t.set_color("font_outline_color", "Label", OUTLINE)
-	t.set_color("font_color", "CheckBox", TEXT)
+	# Check boxes sit on cream paper: no blue button box behind them, dark text, no outline.
+	var empty := StyleBoxEmpty.new()
+	empty.content_margin_left = 2
+	empty.content_margin_right = 2
+	empty.content_margin_top = 2
+	empty.content_margin_bottom = 2
+	for st in ["normal", "hover", "pressed", "focus", "hover_pressed", "disabled"]:
+		t.set_stylebox(st, "CheckBox", empty)
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		t.set_color(k, "CheckBox", TEXT)
+	t.set_constant("outline_size", "CheckBox", 0)
+	t.set_font_size("font_size", "CheckBox", 15)
 	t.set_stylebox("panel", "TooltipPanel", box(PAPER, 10, LINE))
 	t.set_color("font_color", "TooltipLabel", TEXT)
 	t.set_font_size("font_size", "TooltipLabel", 15)
@@ -319,7 +330,16 @@ static func stat_row(name: String, value: String, value_color: Color = TEXT) -> 
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(gap)
-	h.add_child(mono(value, 16, value_color))
+	var v := mono(value, 16, value_color)
+	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	v.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.clip_text = true
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_stretch_ratio = 3.0
+	v.tooltip_text = value
+	v.mouse_filter = Control.MOUSE_FILTER_PASS
+	gap.size_flags_stretch_ratio = 0.01
+	h.add_child(v)
 	return h
 
 

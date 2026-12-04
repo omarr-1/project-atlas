@@ -78,7 +78,7 @@ func setup(p_city: City) -> void:
 		_markers[c.id] = l
 	for i in 2:
 		var b := _label(22, Color(1, 1, 1))
-		b.width = 420.0
+		b.width = 300.0
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_bubbles.append(b)
 	var torus := TorusMesh.new()

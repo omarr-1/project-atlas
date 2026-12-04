@@ -240,7 +240,7 @@ class JobPill extends Button:
 	func _init() -> void:
 		flat = true
 		focus_mode = Control.FOCUS_NONE
-		custom_minimum_size = Vector2(124, 40)
+		custom_minimum_size = Vector2(130, 48)
 		size = custom_minimum_size
 		tooltip_text = "A builder is working here. Tap to solve a maths problem and halve the time!"
 		for st in ["normal", "hover", "pressed", "focus"]:
@@ -276,14 +276,14 @@ class JobPill extends Button:
 		draw_rect(Rect2(h + Vector2(-1, -11), Vector2(12, 7)), Color(0.55, 0.58, 0.62))
 		draw_rect(Rect2(h + Vector2(-1, -11), Vector2(12, 7)), OUT, false, 1.5)
 		# progress bar + time
-		var bar := Rect2(Vector2(34, r.end.y - 13), Vector2(r.size.x - 40, 8))
+		var bar := Rect2(Vector2(40, r.end.y - 12), Vector2(r.size.x - 46, 7))
 		draw_rect(bar, Color(0.25, 0.22, 0.2))
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(progress, 0.0, 1.0), bar.size.y)), Color(0.45, 0.82, 0.25) if kind == "upgrade" else Color(1.0, 0.72, 0.15))
 		draw_rect(bar, OUT, false, 1.5)
 		var f := UIKit.font_title()
 		var t := TownHallRules.time_text(left)
-		draw_string_outline(f, Vector2(34, r.position.y + 17), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, OUT)
-		draw_string(f, Vector2(34, r.position.y + 17), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+		draw_string_outline(f, Vector2(40, r.position.y + 19), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, OUT)
+		draw_string(f, Vector2(40, r.position.y + 19), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
 		# tail
 		draw_colored_polygon(PackedVector2Array([Vector2(size.x * 0.5 - 7, r.end.y), Vector2(size.x * 0.5 + 7, r.end.y), Vector2(size.x * 0.5, size.y)]), OUT)
 

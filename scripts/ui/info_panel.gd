@@ -16,6 +16,8 @@ func setup(p_city: City) -> void:
 	set_anchors_preset(Control.PRESET_CENTER_RIGHT)
 	offset_left = -372
 	offset_right = -12
+	grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	clip_contents = true
 	offset_top = -250
 	offset_bottom = -250
 	custom_minimum_size = Vector2(360, 0)
@@ -67,6 +69,15 @@ func show_building(b: Building) -> void:
 	visible = b != null
 	if visible:
 		refresh()
+
+
+## Long labels wrap at the panel width instead of stretching the panel off screen.
+func _fit_labels() -> void:
+	for n in _body.find_children("*", "Label", true, false):
+		var l := n as Label
+		if l.autowrap_mode == TextServer.AUTOWRAP_OFF and not l.clip_text and l.get_parent() == _body:
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size.x = 330
 
 
 func refresh() -> void:
@@ -172,7 +183,9 @@ func refresh() -> void:
 	for k: String in d.effects:
 		_body.add_child(K.stat_row("Effect", CultureManager.effect_text(k, float(d.effects[k])), K.GOOD))
 	_body.add_child(HSeparator.new())
-	var row := K.hbox(8)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 6)
 	var up := city.construction.upgrade_info(building)
 	if up.has("cost"):
 		var label := "Upgrade to level %d" % int(up.level)
@@ -186,7 +199,9 @@ func refresh() -> void:
 		l.custom_minimum_size.x = 200
 		row.add_child(l)
 	_body.add_child(row)
-	row = K.hbox(8)
+	row = HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 6)
 	if not d.is_road():
 		row.add_child(K.button("Rotate", func() -> void:
 			var why := city.construction.rotate_in_place(building)
@@ -211,6 +226,7 @@ func refresh() -> void:
 		if c is Label and (c as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
 			(c as Label).custom_minimum_size.x = 336
 	size = Vector2.ZERO
+	_fit_labels()
 	reset_size()
 	_shrink.call_deferred()
 
@@ -313,5 +329,6 @@ func _fit() -> void:
 		if ch is Label and (ch as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
 			(ch as Label).custom_minimum_size.x = 336
 	size = Vector2.ZERO
+	_fit_labels()
 	reset_size()
 	_shrink.call_deferred()

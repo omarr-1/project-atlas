@@ -130,11 +130,11 @@ func _card(d: BuildingDef) -> Control:
 	var at_limit := city.count_problem(d) != ""
 	var locked := not city.is_available(d) or city.culture.wonder_problem(d) != "" or at_limit
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(176, 146)
+	b.custom_minimum_size = Vector2(176, 158)
 	b.focus_mode = Control.FOCUS_NONE
 	b.tooltip_text = _tooltip(d)
-	if locked:
-		K.color_button(b, Color(0.62, 0.6, 0.58))
+	# Cream cards with dark text (readable); locked ones are greyed out.
+	K.color_button(b, Color(0.99, 0.96, 0.88) if not locked else Color(0.8, 0.78, 0.74))
 	b.pressed.connect(func() -> void:
 		if locked:
 			Sound.play("error")
@@ -150,8 +150,14 @@ func _card(d: BuildingDef) -> Control:
 	v.offset_right = -10
 	b.add_child(v)
 	v.add_child(K.swatch(d.category_color() if not locked else Color(0.35, 0.35, 0.4), Vector2(156, 5)))
-	var name := K.title(d.display_name, 15, K.TEXT if not locked else K.MUTED)
+	# Title shrinks until it fits the card.
+	var fs := 16
+	while fs > 11 and UIKit.font_title().get_string_size(d.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 154.0:
+		fs -= 1
+	var name := K.title(d.display_name, fs, K.TEXT if not locked else K.MUTED)
 	name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name.clip_text = true
+	name.custom_minimum_size.x = 154
 	v.add_child(name)
 	v.add_child(K.mono("%s  %dx%d" % [City.fmt_money(d.build_cost), d.footprint.x, d.footprint.y], 14, K.ACCENT if not locked else K.MUTED))
 	v.add_child(K.label(_short_stats(d), 13, K.MUTED, true))
@@ -161,12 +167,12 @@ func _card(d: BuildingDef) -> Control:
 		v.add_child(K.mono("%s%s" % ["built %d/%d" % [city.buildings.count(d.id), limit] if limit >= 0 else "",
 			("   ⏱ " + TownHallRules.time_text(bt)) if bt > 0.0 and d.build_days <= 0 else ""], 12, K.MUTED))
 	if at_limit and city.is_available(d):
-		v.add_child(K.label("LIMIT REACHED · UPGRADE THE TOWN HALL", 12, K.BAD, true))
+		v.add_child(K.label("LIMIT REACHED", 13, K.BAD, true))
 	elif locked:
 		var why := city.lock_reason(d)
 		if why == "":
 			why = city.culture.wonder_problem(d)
-		v.add_child(K.label("LOCKED · " + why.to_upper(), 12, K.BAD, true))
+		v.add_child(K.label(why.to_upper(), 13, K.BAD, true))
 	elif d.category == BuildingDef.Category.WONDERS:
 		var racing := PackedStringArray()
 		for r in city.diplomacy.rivals:
@@ -174,6 +180,14 @@ func _card(d: BuildingDef) -> Control:
 				racing.append("%s %d%%" % [(r.def as RivalDef).city_name, int(float(r.wonder_progress) * 100)])
 		if not racing.is_empty():
 			v.add_child(K.label("RACE · " + ", ".join(racing).to_upper(), 12, K.WARN, true))
+	# Every line wraps inside the card instead of running over its edge.
+	for c in v.get_children():
+		if c is Label:
+			var l := c as Label
+			if l != name:
+				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				l.custom_minimum_size.x = 154
+				l.max_lines_visible = 2
 	for c in v.get_children():
 		if c is Control:
 			c.mouse_filter = Control.MOUSE_FILTER_IGNORE

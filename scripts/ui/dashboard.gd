@@ -15,11 +15,16 @@ var _timer := 0.0
 
 func setup(p_city: City) -> void:
 	city = p_city
-	set_anchors_preset(Control.PRESET_CENTER)
+	# Fits between the top bar and the build bar at any window height (it used to be a fixed
+	# 700 px tall and slid under the bottom buttons on small screens).
+	anchor_left = 0.5
+	anchor_right = 0.5
+	anchor_top = 0.0
+	anchor_bottom = 1.0
 	offset_left = -600
-	offset_top = -350
 	offset_right = 600
-	offset_bottom = 350
+	offset_top = 72
+	offset_bottom = -112
 	add_theme_stylebox_override("panel", K.paper())
 	var v := K.vbox(10)
 	add_child(v)
@@ -37,7 +42,9 @@ func setup(p_city: City) -> void:
 		visible = false
 		Sound.play("close"), "Close (Tab / Esc)", K.BTN_RED))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(1176, 600)
+	scroll.custom_minimum_size = Vector2(1176, 200)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(scroll)
 	_content = K.vbox(8)

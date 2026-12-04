@@ -306,7 +306,8 @@ func show_load() -> void:
 func show_settings() -> void:
 	_show("Settings")
 	var edge := CheckBox.new()
-	edge.text = "Edge scrolling (move the camera with the mouse at the screen edge)"
+	edge.text = "Edge scrolling (mouse at the screen edge moves the camera)"
+	edge.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	edge.button_pressed = Game.edge_scrolling
 	edge.toggled.connect(func(on: bool) -> void:
 		Game.edge_scrolling = on

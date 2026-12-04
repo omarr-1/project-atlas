@@ -247,6 +247,69 @@ func _ready() -> void:
 		await _save(out.replace(".png", "_wide.png"))
 		get_tree().quit()
 		return
+	if mode == "ui":
+		# Every main screen, for checking text that overflows its box.
+		Game.tutorial_done = true
+		CityBot.new(city).run(days)
+		city.hud.dialogs.visible = false
+		city.clock.set_speed(0)
+		var bm := city.buildings
+		var th: Building = null
+		var shop: Building = null
+		var road: Building = null
+		var tower: Building = null
+		for x in bm.buildings.values():
+			var xb := x as Building
+			if xb.def.id == &"town_hall":
+				th = xb
+			elif shop == null and xb.def.category == BuildingDef.Category.COMMERCIAL:
+				shop = xb
+			elif road == null and xb.def.is_road():
+				road = xb
+			elif tower == null and xb.def.category == BuildingDef.Category.RESIDENTIAL and xb.def.footprint.x >= 2:
+				tower = xb
+		th.level = 3
+		city.economy.money = 90000
+		city.builders.start_upgrade(th)
+		shop.stored = 250.0
+		shop.store_cap = 600.0
+		var n := 0
+		var shots := []
+		for b: Building in [th, shop, road, tower]:
+			if b == null:
+				continue
+			city.construction.select_building(b)
+			await _wait(0.5)
+			await _save(out.replace(".png", "_info%d.png" % n))
+			n += 1
+		city.construction.select_building(null)
+		city.pedestrians.select(0)
+		city.construction.person_selected.emit(0)
+		await _wait(0.5)
+		await _save(out.replace(".png", "_person.png"))
+		city.hud.info_panel.visible = false
+		for tab: String in BuildMenu.TABS:
+			city.hud.build_menu._toggle_tab(tab)
+			await _wait(0.4)
+			await _save(out.replace(".png", "_tab_%s.png" % tab))
+		city.hud.build_menu._close_tray()
+		for page: String in Dashboard.PAGES:
+			city.hud.dashboard.open_page(page)
+			await _wait(0.4)
+			await _save(out.replace(".png", "_dash_%s.png" % page))
+		city.hud.dashboard.visible = false
+		city.hud.dialogs.visible = true
+		city.hud.foundation_check(shop)
+		await _wait(0.5)
+		await _save(out.replace(".png", "_math.png"))
+		city.hud.dialogs.show_settings()
+		await _wait(0.4)
+		await _save(out.replace(".png", "_settings.png"))
+		city.hud.dialogs.show_pause_menu()
+		await _wait(0.4)
+		await _save(out.replace(".png", "_pause.png"))
+		get_tree().quit()
+		return
 	if mode == "clash":
 		Game.tutorial_done = true
 		city.clock.set_speed(1)
