@@ -9,3 +9,4 @@ tools/__pycache__/
 # Downloaded Kenney packs (unpacked parts live in assets/)
 kenney_*.zip
 atlas_build*.zip
+benchmark_result.txt

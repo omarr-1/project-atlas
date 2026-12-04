@@ -81,6 +81,8 @@ func _ready() -> void:
 		_setup_showcase()
 	else:
 		hud.call("setup", self)
+		if "bench" in OS.get_cmdline_user_args():
+			add_child(load("res://scripts/core/benchmark.gd").new())
 
 
 func _connect_signals() -> void:

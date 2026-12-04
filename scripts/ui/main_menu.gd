@@ -32,6 +32,10 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	if "bench" in OS.get_cmdline_user_args():
+		Game.tutorial_done = true
+		Game.start_new_city.call_deferred("Benchmark", false)
+		return
 	theme = K.theme()
 	Sound.play_music()
 	_build_vignette()

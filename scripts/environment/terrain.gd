@@ -193,6 +193,16 @@ func _process(delta: float) -> void:
 var _scattered: Array[Rect2i] = []   # districts that already got their nature groups
 
 
+## Rebuilds the forest (after the graphics quality changed).
+func rebuild_forest() -> void:
+	for c in get_children():
+		if String(c.name).begins_with("Forest_"):
+			c.free()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _seed
+	_build_forest(rng)
+
+
 func _build_forest(rng: RandomNumberGenerator) -> void:
 	# Grouped by (model, area) so the camera can skip areas it doesn't see. The ring near the
 	# city uses every model and casts shadows; the far ring uses only low-poly models and no

@@ -328,6 +328,7 @@ func show_settings() -> void:
 			Game.graphics_quality = qi
 			Game.save_settings()
 			Game.apply_graphics(city.get_node("WorldEnvironment").environment, city.get_node("Sun"), city.get_viewport())
+			city.terrain.rebuild_forest()
 			show_settings(), ["Fastest: no ambient occlusion, hard shadows, 75% render scale (FSR)", "Balanced (recommended for laptops)", "Best looking: ambient occlusion, soft shadows, MSAA"][i])
 		if i == Game.graphics_quality:
 			K.set_active(qb, true)
