@@ -16,6 +16,8 @@ var graphics_quality: int = 1
 var tutorial_done: bool = false
 ## Start the next new city with the tutorial.
 var tutorial_requested: bool = false
+## Set when a new city is started (not when loading): the city opens with the story cards.
+var new_game_intro: bool = false
 ## Maths level: 0 primary, 1 middle, 2 high school, 3 grows with the city (default).
 var math_level: int = 3
 const MATH_LEVEL_NAMES := ["Primary", "Middle", "High school", "Grows with city"]
@@ -66,6 +68,7 @@ var new_city_name := "New Atlas"
 
 func start_new_city(city_name: String = "New Atlas", tutorial: bool = false) -> void:
 	tutorial_requested = tutorial
+	new_game_intro = true
 	pending_load = {}
 	new_city_name = city_name if city_name.strip_edges() != "" else "New Atlas"
 	get_tree().paused = false

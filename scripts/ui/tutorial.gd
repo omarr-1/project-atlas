@@ -12,7 +12,7 @@ const K := preload("res://scripts/ui/ui_kit.gd")
 
 ## Intro cards: title, text, big icon (GameIcon kind or "@" + Kenney icon), banner colour.
 const CARDS := [
-	["Welcome, Mayor!", "You are the new mayor of a tiny town by the river. Your mission: grow it into a great city that people love to live in.", "star", Color(0.95, 0.6, 0.15)],
+	["Welcome, Mayor!", "You are the new mayor of a little town by the lake. Your mission: grow it into a great city that people love to live in.", "star", Color(0.95, 0.6, 0.15)],
 	["Build your city", "Place HOMES and BUSINESS buildings next to a ROAD. Your BUILDERS need a little time for each one: watch the timer over the building.", "@home", Color(0.35, 0.7, 0.3)],
 	["Collect your coins", "Shops, factories and tech buildings fill up with coins. Tap the gold coin bubbles to collect them! Your vaults only hold so much: Treasuries hold more.", "coin", Color(0.95, 0.72, 0.12)],
 	["The Town Hall rules", "Your Town Hall's level decides what you can build, how many of each, and how high every building can level up. Upgrade it to unlock the next tier!", "@trophy", Color(0.45, 0.5, 0.95)],
@@ -36,6 +36,8 @@ var _snap: Dictionary = {}
 var _timer := 0.0
 var _pulse := 0.0
 var _steps: Array[Dictionary] = []
+## Only the story cards (every new game); the guided steps are for the tutorial.
+var intro_only := false
 
 
 func setup(p_city: City, p_hud: Node) -> void:
@@ -168,7 +170,11 @@ func _build_card() -> void:
 	nb.custom_minimum_size = Vector2(160, 48)
 	nb.add_theme_font_size_override("font_size", 18)
 	row.add_child(nb)
-	row.add_child(K.button("Skip tutorial", finish, "You can replay it from the main menu", K.BTN_GREY))
+	row.add_child(K.button("Skip" if intro_only else "Skip tutorial", func() -> void:
+		if intro_only:
+			_end_intro()
+		else:
+			finish(), "You can replay the full tutorial from the main menu", K.BTN_GREY))
 	# Pop-in animation.
 	card.pivot_offset = card.custom_minimum_size * 0.5
 	card.scale = Vector2(0.9, 0.9)
@@ -181,8 +187,20 @@ func _end_intro() -> void:
 		_intro.queue_free()
 		_intro = null
 	city.clock.set_speed(1)
+	if intro_only:
+		_end_intro_only()
+		return
 	visible = true
 	_advance()
+
+
+## Intro-only mode: no guided steps (and it doesn't touch the "tutorial done" setting).
+func _end_intro_only() -> void:
+	city.tutorial_active = false
+	city.events.enabled = true
+	_marker.queue_free()
+	_arrow.queue_free()
+	queue_free()
 
 
 # ---------------------------------------------------------------- part 2: guided steps
@@ -207,7 +225,7 @@ func _define_steps() -> void:
 			"target": func() -> Control: return bm._tab_buttons.get("Business"),
 			"start": func() -> void: _snap.biz = _built(BuildingDef.Category.COMMERCIAL) + _built(BuildingDef.Category.INDUSTRIAL),
 			"done": func() -> bool: return _built(BuildingDef.Category.COMMERCIAL) + _built(BuildingDef.Category.INDUSTRIAL) > int(_snap.biz)},
-		{"title": "Keep the lights on", "text": "This is your SUPPLIES meter: power, water and food. Your region lends you a little, but a growing town needs its own. Tap SUPPLIES and build a power plant, or a water pump on the river bank.",
+		{"title": "Keep the lights on", "text": "This is your SUPPLIES meter: power, water and food. Your region lends you a little, but a growing town needs its own. Tap SUPPLIES and build a power plant, or a water pump on the lake shore.",
 			"target": func() -> Control: return bm._tab_buttons.get("Supplies"),
 			"start": func() -> void: _snap.util = _built(BuildingDef.Category.UTILITIES),
 			"done": func() -> bool: return _built(BuildingDef.Category.UTILITIES) > int(_snap.util)},

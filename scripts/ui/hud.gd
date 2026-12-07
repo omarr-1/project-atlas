@@ -66,6 +66,10 @@ func setup(p_city: City) -> void:
 	_build_tooltip()
 	if not city.showcase and (Game.tutorial_requested or (not Game.tutorial_done and city.clock.day == 0)):
 		start_tutorial()
+	elif not city.showcase and Game.new_game_intro:
+		# Every new game opens with the story cards; only the tutorial adds the guided steps.
+		start_tutorial(true)
+	Game.new_game_intro = false
 	Game.tutorial_requested = false
 	city.notified.connect(_on_notified)
 	city.construction.hover_info.connect(_on_hover_info)
@@ -159,10 +163,11 @@ func brain_teaser(b: Building) -> void:
 			return "You earned %s!" % City.fmt_money(money) if ok else "The teaser is gone, but another one will appear soon."})
 
 
-func start_tutorial() -> void:
+func start_tutorial(intro_only: bool = false) -> void:
 	if tutorial and is_instance_valid(tutorial):
 		return
 	tutorial = Tutorial.new()
+	tutorial.intro_only = intro_only
 	root.add_child(tutorial)
 	tutorial.setup(city, self)
 

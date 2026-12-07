@@ -236,7 +236,7 @@ func _tooltip(d: BuildingDef) -> String:
 	if not d.storage.is_empty():
 		lines.append("Storage: " + _res_list(d.storage))
 	if d.placement == BuildingDef.Placement.NEAR_WATER:
-		lines.append("Must be built next to the river.")
+		lines.append("Must be built next to water (the lake or the river).")
 	if d.needs_road:
 		lines.append("Needs a road connection.")
 	return "\n".join(lines)

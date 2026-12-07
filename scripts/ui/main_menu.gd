@@ -10,7 +10,7 @@ const TIPS := [
 	"Tap a busy road and choose Upgrade to avenue: 2.5× more traffic.",
 	"A ! above someone's head means they have a request for you.",
 	"Build wonders before Valoria, Korvath and Lumen do!",
-	"Water pumps must stand next to the river.",
+	"Water pumps must stand next to water: the lake or the river.",
 	"Click any citizen to read what they think of your city.",
 	"Press R to turn a building before you place it, M to move it later.",
 	"Jammed streets make workplaces slower. Check the Traffic layer.",
@@ -304,7 +304,7 @@ func _show_help() -> void:
 	var v := _card("How to play")
 	var r := K.rich(("""[b]Your job:[/b] grow a small town into a great, happy city.
 • [b]Homes[/b] bring citizens. [b]Business[/b] (shops, offices, factories, tech) gives jobs and taxes. Everything needs a [b]road[/b].
-• [b]Supplies[/b]: keep the meter at 100%% with power plants, water pumps (by the river) and farms.
+• [b]Supplies[/b]: keep the meter at 100%% with power plants, water pumps (by the lake) and farms.
 • [b]Services[/b] and [b]Fun[/b] (parks, culture, wonders) keep people happy.
 • [b]Maths[/b]: upgrades need a foundation check. Tap [b]?[/b] bubbles for brain teasers and gold coins for bonus cash.
 • [b]People[/b]: tap anyone in the street. A [b]![/b] means they have a request with a reward.

@@ -63,7 +63,12 @@ func _ready() -> void:
 		sys.call("setup", self)
 	if not save.is_empty():
 		progression.deserialize(save.get("progression", {}))
-	terrain.generate(grid, 7)
+	# New games get the new map; old saves keep the map they were made on.
+	if save.is_empty():
+		map_layout = "east" if starter_town else "classic"
+	else:
+		map_layout = String(save.get("map_layout", "classic"))
+	terrain.generate(grid, 7, map_layout)
 	terrain.build_highway_outside(HIGHWAY_ROW)
 	camera_rig.bounds = grid.world_bounds().grow(-20)
 	_connect_signals()
@@ -131,17 +136,25 @@ func _connect_signals() -> void:
 ## New cities get the lively starting town. Tests and the test bot switch it off to start
 ## from the old empty map (they build on fixed spots).
 static var starter_town := true
+## Which map this city is on (see Terrain.layout). Saved with the city.
+var map_layout := "classic"
 
 
 func _new_city() -> void:
 	mods.add_permanent("electricity_import", REGIONAL_POWER)
 	mods.add_permanent("water_import", REGIONAL_WATER)
 	var road := Catalog.get_building(&"road")
-	for x in range(MAP_ORIGIN.x, 46):
-		buildings.place(road, Vector2i(x, HIGHWAY_ROW), 0, false, true)
-	for y in range(38, 60):
-		if y != HIGHWAY_ROW:
-			buildings.place(road, Vector2i(45, y), 0, false)
+	if starter_town:
+		# The highway reaches the town's ring road; the town plan does the rest.
+		for x in range(MAP_ORIGIN.x, TOWN_X[0]):
+			buildings.place(road, Vector2i(x, HIGHWAY_ROW), 0, false, true)
+		_build_town_roads()
+	else:
+		for x in range(MAP_ORIGIN.x, 46):
+			buildings.place(road, Vector2i(x, HIGHWAY_ROW), 0, false, true)
+		for y in range(38, 60):
+			if y != HIGHWAY_ROW:
+				buildings.place(road, Vector2i(45, y), 0, false)
 	buildings.place(Catalog.get_building(&"town_hall"), Vector2i(41, 46), 0, false)
 	if starter_town:
 		_build_starting_town()
@@ -167,21 +180,17 @@ func _build_hamlet() -> void:
 				h.private = true
 
 
-## The starting town: a road grid around the Town Hall, homes in the west, shops on the
-## main street, services in the middle, supplies by the river and farms and workshops in the
-## south, so a new mayor starts with a lively little town. Everything here belongs to the
-## town ("private": no upkeep, doesn't count towards Town Hall limits); some buildings are
-## already level 2-3 and the shops have coins waiting.
-func _build_starting_town() -> void:
+## Starting town plan. Streets every 5 cells (blocks 4 deep, so every building faces a road):
+## TOWN_X / TOWN_Y are the street lines; the outer ones form a ring road. The highway becomes
+## the east-west boulevard and x=45 is Main Street; both are avenues.
+const TOWN_X := [30, 35, 40, 45, 50, 55, 60]
+const TOWN_Y := [38, 43, 48, 53, 58, 63]
+const MAIN_STREET_X := 45
+
+
+func _build_town_roads() -> void:
 	var road := Catalog.get_building(&"road")
-	var roads: Array = [
-		[Vector2i(30, 40), Vector2i(58, 40)], [Vector2i(30, 44), Vector2i(44, 44)], [Vector2i(46, 44), Vector2i(58, 44)],
-		[Vector2i(30, 52), Vector2i(58, 52)], [Vector2i(30, 56), Vector2i(58, 56)], [Vector2i(30, 61), Vector2i(52, 61)],
-		[Vector2i(36, 38), Vector2i(36, 64)], [Vector2i(52, 38), Vector2i(52, 64)], [Vector2i(30, 38), Vector2i(30, 61)],
-	]
-	for seg: Array in roads:
-		var a: Vector2i = seg[0]
-		var z: Vector2i = seg[1]
+	var lay := func(a: Vector2i, z: Vector2i) -> void:
 		var step := Vector2i(signi(z.x - a.x), signi(z.y - a.y))
 		var c := a
 		while true:
@@ -190,36 +199,76 @@ func _build_starting_town() -> void:
 			if c == z:
 				break
 			c += step
+	for y: int in TOWN_Y:
+		lay.call(Vector2i(TOWN_X[0], y), Vector2i(TOWN_X[-1], y))
+	for x: int in TOWN_X:
+		lay.call(Vector2i(x, TOWN_Y[0]), Vector2i(x, TOWN_Y[-1]))
+	# Lakeside road along the shore (water pumps), and a road out to the farms and the power station.
+	lay.call(Vector2i(TOWN_X[-1], TOWN_Y[0]), Vector2i(66, TOWN_Y[0]))
+	lay.call(Vector2i(TOWN_X[-1], 53), Vector2i(64, 53))
+	lay.call(Vector2i(64, 53), Vector2i(64, 67))
+	lay.call(Vector2i(TOWN_X[0], TOWN_Y[-1]), Vector2i(TOWN_X[0], 67))
+	lay.call(Vector2i(TOWN_X[0], 67), Vector2i(64, 67))
+	# The boulevard and Main Street become avenues.
+	for b: Building in buildings.buildings.values():
+		if b.def.is_road() and ((b.origin.y == HIGHWAY_ROW and b.origin.x >= TOWN_X[0]) or (b.origin.x == MAIN_STREET_X)):
+			buildings.upgrade_road(b)
+
+
+## The starting town: homes in the west, shops and offices on Main Street, services in the
+## middle, supplies by the lake, workshops in the south-east and farms south of the ring road.
+## Everything belongs to the town ("private": no upkeep, doesn't count towards Town Hall
+## limits); some buildings are already level 2-3 and the shops have coins waiting.
+func _build_starting_town() -> void:
 	var ids := func(list: Array) -> Array:
 		var out := []
 		for id: StringName in list:
 			out.append(Catalog.get_building(id))
 		return out
-	# [area, buildings to fit (in order, repeated), how many at most]
+	var block := func(i: int, j: int) -> Rect2i:   # inside of block column i, row j
+		return Rect2i(TOWN_X[i] + 1, TOWN_Y[j] + 1, 4, 4)
+	var homes: Array = ids.call([&"house_small", &"townhouse", &"house_small", &"house_small"])
 	var plan: Array = [
-		# Homes, west side
-		[Rect2i(31, 38, 5, 6), ids.call([&"house_small", &"townhouse", &"house_small", &"townhouse"]), 9],
-		[Rect2i(37, 38, 7, 6), ids.call([&"apartment_block", &"townhouse", &"house_small", &"house_small"]), 8],
-		[Rect2i(31, 45, 5, 7), ids.call([&"house_small", &"townhouse", &"villa", &"house_small"]), 9],
-		[Rect2i(31, 53, 5, 3), ids.call([&"townhouse", &"house_small"]), 6],
-		[Rect2i(37, 53, 7, 3), ids.call([&"apartment_block", &"townhouse", &"house_small"]), 6],
-		[Rect2i(37, 49, 7, 3), ids.call([&"townhouse", &"house_small", &"house_small"]), 6],
-		# Around the Town Hall: a plaza and a little park
-		[Rect2i(37, 45, 4, 3), ids.call([&"plaza", &"pocket_park"]), 2],
-		# Main street (east of x=45): shops, cafés and a market
-		[Rect2i(46, 38, 6, 2), ids.call([&"corner_shop", &"cafe", &"corner_shop"]), 4],
-		[Rect2i(46, 41, 6, 3), ids.call([&"market_hall", &"cafe"]), 2],
-		# Services in the middle
-		[Rect2i(46, 45, 6, 7), ids.call([&"school", &"clinic", &"police_station", &"fire_station"]), 4],
-		[Rect2i(46, 53, 6, 3), ids.call([&"corner_shop", &"workshop"]), 2],
-		# Supplies by the river
-		[Rect2i(53, 38, 6, 18), ids.call([&"water_pump", &"wind_turbine", &"water_pump", &"wind_turbine", &"solar_farm", &"water_pump", &"wind_turbine", &"water_tower", &"solar_farm", &"water_pump"]), 11],
-		# Farms and a workshop in the south
-		[Rect2i(31, 57, 5, 4), ids.call([&"farm"]), 1],
-		[Rect2i(53, 57, 6, 8), ids.call([&"farm"]), 1],
-		[Rect2i(37, 57, 8, 4), ids.call([&"farm", &"workshop"]), 2],
-		[Rect2i(46, 57, 6, 4), ids.call([&"warehouse"]), 1],
-		[Rect2i(31, 62, 21, 5), ids.call([&"landfill", &"coal_plant"]), 2],
+		# Town Hall block: the hall (already placed) and a plaza.
+		[block.call(2, 1), ids.call([&"plaza"]), 1],
+		# North-west: family homes, a few villas.
+		[block.call(0, 0), ids.call([&"villa", &"house_small", &"house_small"]), 4],
+		[block.call(1, 0), homes, 4],
+		[block.call(2, 0), ids.call([&"apartment_block", &"townhouse", &"house_small"]), 4],
+		[block.call(0, 1), homes, 4],
+		[block.call(1, 1), ids.call([&"townhouse", &"house_small", &"pocket_park"]), 5],
+		# South-west: more homes, the school and a park.
+		[block.call(0, 2), ids.call([&"school"]), 1],
+		[block.call(1, 2), homes, 4],
+		[block.call(2, 2), ids.call([&"central_park"]), 1],
+		[block.call(0, 3), homes, 4],
+		[block.call(1, 3), ids.call([&"apartment_block", &"house_small"]), 3],
+		[block.call(2, 3), homes, 4],
+		[block.call(0, 4), ids.call([&"townhouse", &"house_small"]), 3],
+		[block.call(1, 4), homes, 3],
+		# Main Street (east side): shops, cafés, the market, the clinic and the police.
+		[block.call(3, 0), ids.call([&"corner_shop", &"cafe", &"corner_shop"]), 5],
+		[block.call(3, 1), ids.call([&"market_hall", &"cafe"]), 2],
+		[block.call(4, 0), ids.call([&"clinic", &"corner_shop"]), 2],
+		[block.call(4, 1), ids.call([&"police_station", &"cafe"]), 2],
+		[block.call(3, 2), ids.call([&"apartment_block", &"corner_shop"]), 2],
+		[block.call(4, 2), ids.call([&"fire_station", &"townhouse"]), 2],
+		# South-east: workshops and a warehouse.
+		[block.call(3, 3), ids.call([&"workshop"]), 1],
+		[block.call(4, 3), ids.call([&"warehouse"]), 1],
+		[block.call(3, 4), ids.call([&"townhouse", &"house_small"]), 4],
+		[block.call(4, 4), ids.call([&"workshop"]), 1],
+		[block.call(2, 4), ids.call([&"pocket_park", &"house_small"]), 3],
+		# Supplies: pumps on the lake shore, wind and solar on the east blocks, power and waste outside.
+		[Rect2i(59, 37, 8, 1), ids.call([&"water_pump"]), 4],
+		[block.call(5, 0), ids.call([&"wind_turbine", &"water_tower", &"wind_turbine"]), 4],
+		[block.call(5, 1), ids.call([&"solar_farm", &"wind_turbine"]), 2],
+		[block.call(5, 2), ids.call([&"solar_farm"]), 2],
+		[block.call(5, 3), ids.call([&"wind_turbine"]), 3],
+		[Rect2i(61, 54, 3, 4), ids.call([&"coal_plant"]), 1],
+		[Rect2i(61, 59, 3, 4), ids.call([&"landfill"]), 1],
+		# Farms between the ring road and the southern road.
+		[Rect2i(31, 64, 33, 3), ids.call([&"farm"]), 5],
 	]
 	var placed: Array[Building] = []
 	_plan_pass(plan, placed)
@@ -227,10 +276,12 @@ func _build_starting_town() -> void:
 	var park := Catalog.get_building(&"pocket_park")
 	var prng := RandomNumberGenerator.new()
 	prng.seed = 77
-	for y in range(39, 64):
-		for x in range(31, 59):
+	for y in range(TOWN_Y[0] + 1, TOWN_Y[-1]):
+		if prng.randf() < 0.0:
+			continue
+		for x in range(TOWN_X[0] + 1, TOWN_X[-1]):
 			var c := Vector2i(x, y)
-			if buildings.check_placement(park, c, 0) == "" and _road_side(c, Vector2i.ONE) < 0 and prng.randf() < 0.3:
+			if buildings.check_placement(park, c, 0) == "" and _road_side(c, Vector2i.ONE) < 0 and prng.randf() < 0.5:
 				var p := buildings.place(park, c, prng.randi() % 4, false)
 				if p:
 					p.private = true
@@ -252,12 +303,15 @@ func _plan_pass(plan: Array, placed: Array[Building]) -> void:
 			if spot.is_empty():
 				misses += 1
 				continue
-			misses = 0
 			var b := buildings.place(d, spot.origin, spot.rot, false)
 			if b:
+				misses = 0
 				b.private = true
 				placed.append(b)
 				n += 1
+			else:
+				misses += 1
+				push_warning("starting town: %s didn't fit at %s" % [d.id, spot.origin])
 
 
 ## A few older buildings have been upgraded already, and shops have takings waiting.
@@ -353,7 +407,7 @@ var _warned: Dictionary = {}
 func _warnings() -> void:
 	var r := resources
 	_warn("power", float(r.stats[&"electricity"].shortage) > 0.05, "Electricity shortage! Build power plants.")
-	_warn("water", float(r.stats[&"water"].shortage) > 0.05, "Water shortage! Build water pumps by the river.")
+	_warn("water", float(r.stats[&"water"].shortage) > 0.05, "Water shortage! Build water pumps by the lake.")
 	_warn("food", r.food_unmet > 0.05, "Food is running out. Build farms or allow imports.")
 	_warn("money", economy.money < 0, "The city is in debt! Raise taxes, cut costs or take a loan.")
 	_warn("waste", environment.waste_unhandled > 0.3, "Waste is piling up. Build a landfill.")
@@ -549,7 +603,7 @@ func serialize() -> Dictionary:
 		"research": research.serialize(), "events": events.serialize(), "progression": progression.serialize(),
 		"culture": culture.serialize(), "diplomacy": diplomacy.serialize(), "npcs": npcs.serialize(),
 		"time_of_day": daynight.time_of_day, "rewards": rewards.serialize(),
-		"map_origin": [MAP_ORIGIN.x, MAP_ORIGIN.y],
+		"map_origin": [MAP_ORIGIN.x, MAP_ORIGIN.y], "map_layout": map_layout,
 		"builders": builders.serialize(), "xp": xp.serialize(),
 		"camera": {"x": camera_rig.target.x, "z": camera_rig.target.z},
 	}

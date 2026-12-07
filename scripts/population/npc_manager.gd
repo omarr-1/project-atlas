@@ -24,7 +24,7 @@ const CHARACTERS := [
 	{"id": &"nadia", "name": "Nadia Farouk", "role": "Chief Engineer", "shirt": Color(0.95, 0.6, 0.15), "hat": Color(0.98, 0.85, 0.2),
 		"hello": "Grids, pipes and pumps — that's my world. I'll tell you when the city needs more.",
 		"requests": [
-			{"kind": "build", "key": &"water_pump", "amount": 1, "reward": 1500, "text": "Our water comes from the region and it's expensive. Build a Water Pump on the river bank."},
+			{"kind": "build", "key": &"water_pump", "amount": 1, "reward": 1500, "text": "Our water comes from the region and it's expensive. Build a Water Pump on the lake shore."},
 			{"kind": "surplus", "key": &"electricity", "amount": 25, "reward": 2500, "text": "Brownouts scare me. Get us a spare 25 MW of electricity."},
 			{"kind": "build", "key": &"wind_turbine", "amount": 2, "reward": 3000, "text": "Clean power is the future. Put up two Wind Turbines."},
 			{"kind": "surplus", "key": &"water", "amount": 40, "reward": 3500, "text": "The city is thirsty. Produce 40 m³ more water than we use."}]},

@@ -19,11 +19,15 @@ var _nature: Dictionary = {}    # Vector2i -> Node3D
 var _nature_root: Node3D
 var _border_root: Node3D
 var _seed := 7
+## "classic": the first map (river through the middle at x≈60, used by tests, the bot and old
+## saves). "east": the river runs through the far east and the town gets a lake instead.
+var layout := "classic"
 
 
 ## Builds the whole landscape for `grid`. `seed_value` changes forest placement.
-func generate(p_grid: CityGrid, seed_value: int = 7) -> void:
+func generate(p_grid: CityGrid, seed_value: int = 7, p_layout: String = "classic") -> void:
 	grid = p_grid
+	layout = p_layout
 	_seed = seed_value
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
@@ -42,9 +46,28 @@ func generate(p_grid: CityGrid, seed_value: int = 7) -> void:
 
 func _carve_river() -> void:
 	for y in range(grid.origin.y, grid.origin.y + grid.size.y):
-		var xc := 60.0 + 3.5 * sin(y * 0.11) + 1.5 * sin(y * 0.037 + 1.0)
-		for x in range(floori(xc - 1.5), ceili(xc + 1.5)):
+		var xc := river_x_at(y)
+		var half := 1.5 if layout == "classic" else 2.2
+		for x in range(floori(xc - half), ceili(xc + half)):
 			grid.set_type(Vector2i(x, y), CityGrid.CellType.WATER)
+	if layout == "east":
+		# Lake in the north-east corner of the starting land (water pumps, a nice view).
+		for y in range(LAKE_CENTER.y - 6, LAKE_CENTER.y + 7):
+			for x in range(LAKE_CENTER.x - 7, LAKE_CENTER.x + 8):
+				var d := Vector2((x - LAKE_CENTER.x) / 5.0, (y - LAKE_CENTER.y) / 4.3)
+				var wobble := 0.12 * sin(x * 1.3) + 0.1 * cos(y * 1.7)
+				if d.length() < 1.0 + wobble:
+					grid.set_type(Vector2i(x, y), CityGrid.CellType.WATER)
+
+
+const LAKE_CENTER := Vector2i(63, 32)
+
+
+## The river's centre line (cell x) at row `y`.
+func river_x_at(y: int) -> float:
+	if layout == "east":
+		return 101.0 + 4.0 * sin(y * 0.085) + 2.0 * sin(y * 0.031 + 2.0)
+	return 60.0 + 3.5 * sin(y * 0.11) + 1.5 * sin(y * 0.037 + 1.0)
 
 
 func _build_map_texture() -> void:
@@ -209,7 +232,7 @@ func _build_forest(rng: RandomNumberGenerator) -> void:
 	# shadows (that's most of the trees, and shadows would double their cost).
 	var by_key: Dictionary = {}   # "model|area" -> Array[Transform3D]
 	var hw_z := grid.cell_to_world(Vector2i(0, 48)).z
-	var river_x := grid.cell_to_world(Vector2i(60, 0)).x
+	var river_x := grid.cell_to_world(Vector2i(roundi(river_x_at(48)), 0)).x
 	var R := 1000.0
 	var NEAR := 380.0
 	var count := [9000, 15000, 22000][clampi(Game.graphics_quality, 0, 2)] as int

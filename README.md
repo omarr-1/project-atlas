@@ -95,6 +95,15 @@ Menu → Settings → **Graphics quality** and pick *Low* (no ambient occlusion,
 - These buildings belong to the town (no upkeep, they don't count towards Town Hall limits); some are
   already level 2-3 and the shops have coins ready to collect. Rivals notice you at 1,000 citizens.
 
+### New map, planned town and intro (build 20)
+- The river moved east (through the Far East Riverside land); the starting land has a lake in the
+  north-east corner instead, with the water pumps on its shore. Old saves keep the old map.
+- The starting town follows a real plan: the highway becomes an east-west boulevard, Main Street
+  (x=45) runs north-south, both are avenues; a ring road goes round the town and local streets
+  every 5 cells make even blocks (every building faces a road, no dead ends). Homes in the west,
+  shops and services on Main Street, workshops in the south-east, supplies by the lake, farms south.
+- Every new game opens with the story cards (Skip to jump in); the guided steps stay in the tutorial.
+
 ## Controls
 | Action | Keys |
 |---|---|

@@ -21,6 +21,7 @@ func _ready() -> void:
 	test_catalog()
 	test_grid()
 	await test_city()
+	await test_starting_town()
 	print("\nRESULT: %s (%d failure(s), %d checks)" % ["PASS" if failures == 0 else "FAIL", failures, checks])
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -607,6 +608,52 @@ func test_city() -> void:
 	var bad := {"game": "OTHER"}
 	check(SaveManager.validate(bad) != "", "invalid save rejected")
 	c2.queue_free()
+
+
+## A real new game: the new map (lake + river in the east) and the planned starting town.
+func test_starting_town() -> void:
+	print("-- starting town & new map")
+	City.starter_town = true
+	Game.new_city_name = "Starter"
+	var c: City = (load("res://scenes/city/city.tscn") as PackedScene).instantiate()
+	c.sync_simulation = true
+	get_tree().root.add_child(c)
+	await get_tree().process_frame
+	c.clock.set_speed(0)
+	var g := c.buildings.grid
+	check(c.map_layout == "east", "new games use the new map")
+	check(g.get_type(Terrain.LAKE_CENTER) == CityGrid.CellType.WATER, "there is a lake by the town")
+	var mid_water := false
+	for x in range(55, 66):
+		if g.get_type(Vector2i(x, City.HIGHWAY_ROW)) == CityGrid.CellType.WATER:
+			mid_water = true
+	check(not mid_water, "no river through the middle of town any more")
+	check(g.get_type(Vector2i(roundi(c.terrain.river_x_at(80)), 80)) == CityGrid.CellType.WATER, "the river runs in the east")
+	var n := 0
+	var homes := 0
+	for b: Building in c.buildings.buildings.values():
+		if not b.def.is_road():
+			n += 1
+		if b.def.category == BuildingDef.Category.RESIDENTIAL:
+			homes += 1
+	check(n > 100 and homes > 30, "the town starts with lots of buildings (%d, %d homes)" % [n, homes])
+	check(c.population.population > 400, "and hundreds of citizens (%d)" % int(c.population.population))
+	check(c.buildings.count(&"water_pump") >= 2, "water pumps by the lake")
+	var avenue := c.buildings.buildings.get(c.buildings.grid.occupant(Vector2i(City.MAIN_STREET_X, 40))) as Building
+	check(avenue != null and avenue.def.is_road() and avenue.level == 2, "Main Street is an avenue")
+	c.infrastructure.update()
+	c.population.count_capacity()
+	c.resources.daily()
+	var broken := 0
+	for b: Building in c.buildings.buildings.values():
+		if not b.def.is_road() and b.state in [Building.State.NO_ROAD, Building.State.NO_POWER, Building.State.NO_WATER]:
+			broken += 1
+	check(broken == 0, "every building has a road, power and water (%d without)" % broken)
+	check(c.buildings.count_owned(&"corner_shop") == 0 and c.count_problem(Catalog.get_building(&"corner_shop")) == "", "town buildings don't use up the mayor's limits")
+	check(String(c.serialize().get("map_layout", "")) == "east", "the map is saved")
+	c.queue_free()
+	await get_tree().process_frame
+	City.starter_town = false
 
 
 func _run_days(n: int) -> void:
