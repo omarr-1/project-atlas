@@ -85,6 +85,7 @@ func test_grid() -> void:
 
 func test_city() -> void:
 	print("== City simulation")
+	City.starter_town = false
 	city = (load("res://scenes/city/city.tscn") as PackedScene).instantiate()
 	city.sync_simulation = true
 	add_child(city)

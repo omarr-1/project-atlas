@@ -21,7 +21,7 @@ var rivals: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 var _last_proposal_month := -1
 ## Rivals ignore small towns: no proposals, demands or wars until the city has this many citizens.
-const NOTICE_POPULATION := 300.0
+const NOTICE_POPULATION := 1000.0
 
 
 func noticed() -> bool:

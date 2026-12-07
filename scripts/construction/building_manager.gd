@@ -121,6 +121,15 @@ func building_at(cell: Vector2i) -> Building:
 	return buildings.get(grid.occupant(cell))
 
 
+## How many the mayor built (the town's own "private" buildings don't count).
+func count_owned(def_id: StringName) -> int:
+	var n := 0
+	for b: Building in buildings.values():
+		if b.def.id == def_id and not b.private:
+			n += 1
+	return n
+
+
 func count(def_id: StringName) -> int:
 	var n := 0
 	for b: Building in buildings.values():

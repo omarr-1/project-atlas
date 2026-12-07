@@ -164,7 +164,7 @@ func _card(d: BuildingDef) -> Control:
 	var limit := TownHallRules.max_count(d, city.town_hall_level())
 	var bt := TownHallRules.build_time(d)
 	if limit >= 0 or bt > 0.0:
-		v.add_child(K.mono("%s%s" % ["built %d/%d" % [city.buildings.count(d.id), limit] if limit >= 0 else "",
+		v.add_child(K.mono("%s%s" % ["built %d/%d" % [city.buildings.count_owned(d.id), limit] if limit >= 0 else "",
 			("   ⏱ " + TownHallRules.time_text(bt)) if bt > 0.0 and d.build_days <= 0 else ""], 12, K.MUTED))
 	if at_limit and city.is_available(d):
 		v.add_child(K.label("LIMIT REACHED", 13, K.BAD, true))

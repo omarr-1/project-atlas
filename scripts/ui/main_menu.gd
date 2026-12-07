@@ -34,6 +34,7 @@ var _t := 0.0
 func _ready() -> void:
 	if "bench" in OS.get_cmdline_user_args():
 		Game.tutorial_done = true
+		City.starter_town = false   # the benchmark grows its own test city on the empty map
 		Game.start_new_city.call_deferred("Benchmark", false)
 		return
 	theme = K.theme()

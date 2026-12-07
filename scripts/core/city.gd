@@ -128,6 +128,11 @@ func _connect_signals() -> void:
 	economy.bankrupt.connect(func() -> void: _end_game("The city went bankrupt."))
 
 
+## New cities get the lively starting town. Tests and the test bot switch it off to start
+## from the old empty map (they build on fixed spots).
+static var starter_town := true
+
+
 func _new_city() -> void:
 	mods.add_permanent("electricity_import", REGIONAL_POWER)
 	mods.add_permanent("water_import", REGIONAL_WATER)
@@ -138,8 +143,21 @@ func _new_city() -> void:
 		if y != HIGHWAY_ROW:
 			buildings.place(road, Vector2i(45, y), 0, false)
 	buildings.place(Catalog.get_building(&"town_hall"), Vector2i(41, 46), 0, false)
-	# A small hamlet along the highway. (Zoning is no longer part of the game: players place
-	# homes and shops themselves, like buildings in a village builder.)
+	if starter_town:
+		_build_starting_town()
+	else:
+		_build_hamlet()
+	infrastructure.update()
+	population.count_capacity()
+	# The town is already lived in: most homes full, so jobs, shops and streets are busy.
+	population.population = floorf(population.housing * 0.8) if starter_town else 18.0
+	population.peak_population = population.population
+	camera_rig.set_view(35.0, 50.0, 110.0 if starter_town else 85.0)
+	camera_rig.focus(buildings.grid.cell_to_world(Vector2i(40, HIGHWAY_ROW)), -1, true)
+
+
+## The old small start: six houses by the highway.
+func _build_hamlet() -> void:
 	var house := Catalog.get_building(&"house_small")
 	for x in [32, 34, 36]:
 		var a := buildings.place(house, Vector2i(x, HIGHWAY_ROW - 1), 0, false)
@@ -147,12 +165,146 @@ func _new_city() -> void:
 		for h in [a, b]:
 			if h:
 				h.private = true
-	infrastructure.update()
-	population.count_capacity()
-	population.population = 18.0
-	population.peak_population = 18.0
-	camera_rig.set_view(35.0, 50.0, 85.0)
-	camera_rig.focus(buildings.grid.cell_to_world(Vector2i(40, HIGHWAY_ROW)), -1, true)
+
+
+## The starting town: a road grid around the Town Hall, homes in the west, shops on the
+## main street, services in the middle, supplies by the river and farms and workshops in the
+## south, so a new mayor starts with a lively little town. Everything here belongs to the
+## town ("private": no upkeep, doesn't count towards Town Hall limits); some buildings are
+## already level 2-3 and the shops have coins waiting.
+func _build_starting_town() -> void:
+	var road := Catalog.get_building(&"road")
+	var roads: Array = [
+		[Vector2i(30, 40), Vector2i(58, 40)], [Vector2i(30, 44), Vector2i(44, 44)], [Vector2i(46, 44), Vector2i(58, 44)],
+		[Vector2i(30, 52), Vector2i(58, 52)], [Vector2i(30, 56), Vector2i(58, 56)], [Vector2i(30, 61), Vector2i(52, 61)],
+		[Vector2i(36, 38), Vector2i(36, 64)], [Vector2i(52, 38), Vector2i(52, 64)], [Vector2i(30, 38), Vector2i(30, 61)],
+	]
+	for seg: Array in roads:
+		var a: Vector2i = seg[0]
+		var z: Vector2i = seg[1]
+		var step := Vector2i(signi(z.x - a.x), signi(z.y - a.y))
+		var c := a
+		while true:
+			if not buildings.is_road_at(c) and buildings.check_placement(road, c, 0) == "":
+				buildings.place(road, c, 0, false)
+			if c == z:
+				break
+			c += step
+	var ids := func(list: Array) -> Array:
+		var out := []
+		for id: StringName in list:
+			out.append(Catalog.get_building(id))
+		return out
+	# [area, buildings to fit (in order, repeated), how many at most]
+	var plan: Array = [
+		# Homes, west side
+		[Rect2i(31, 38, 5, 6), ids.call([&"house_small", &"townhouse", &"house_small", &"townhouse"]), 9],
+		[Rect2i(37, 38, 7, 6), ids.call([&"apartment_block", &"townhouse", &"house_small", &"house_small"]), 8],
+		[Rect2i(31, 45, 5, 7), ids.call([&"house_small", &"townhouse", &"villa", &"house_small"]), 9],
+		[Rect2i(31, 53, 5, 3), ids.call([&"townhouse", &"house_small"]), 6],
+		[Rect2i(37, 53, 7, 3), ids.call([&"apartment_block", &"townhouse", &"house_small"]), 6],
+		[Rect2i(37, 49, 7, 3), ids.call([&"townhouse", &"house_small", &"house_small"]), 6],
+		# Around the Town Hall: a plaza and a little park
+		[Rect2i(37, 45, 4, 3), ids.call([&"plaza", &"pocket_park"]), 2],
+		# Main street (east of x=45): shops, cafés and a market
+		[Rect2i(46, 38, 6, 2), ids.call([&"corner_shop", &"cafe", &"corner_shop"]), 4],
+		[Rect2i(46, 41, 6, 3), ids.call([&"market_hall", &"cafe"]), 2],
+		# Services in the middle
+		[Rect2i(46, 45, 6, 7), ids.call([&"school", &"clinic", &"police_station", &"fire_station"]), 4],
+		[Rect2i(46, 53, 6, 3), ids.call([&"corner_shop", &"workshop"]), 2],
+		# Supplies by the river
+		[Rect2i(53, 38, 6, 18), ids.call([&"water_pump", &"wind_turbine", &"water_pump", &"wind_turbine", &"solar_farm", &"water_pump", &"wind_turbine", &"water_tower", &"solar_farm", &"water_pump"]), 11],
+		# Farms and a workshop in the south
+		[Rect2i(31, 57, 5, 4), ids.call([&"farm"]), 1],
+		[Rect2i(53, 57, 6, 8), ids.call([&"farm"]), 1],
+		[Rect2i(37, 57, 8, 4), ids.call([&"farm", &"workshop"]), 2],
+		[Rect2i(46, 57, 6, 4), ids.call([&"warehouse"]), 1],
+		[Rect2i(31, 62, 21, 5), ids.call([&"landfill", &"coal_plant"]), 2],
+	]
+	var placed: Array[Building] = []
+	_plan_pass(plan, placed)
+	# Leftover grass in the middle of blocks becomes little parks (they need no road).
+	var park := Catalog.get_building(&"pocket_park")
+	var prng := RandomNumberGenerator.new()
+	prng.seed = 77
+	for y in range(39, 64):
+		for x in range(31, 59):
+			var c := Vector2i(x, y)
+			if buildings.check_placement(park, c, 0) == "" and _road_side(c, Vector2i.ONE) < 0 and prng.randf() < 0.3:
+				var p := buildings.place(park, c, prng.randi() % 4, false)
+				if p:
+					p.private = true
+	_finish_starting_town(placed)
+
+
+func _plan_pass(plan: Array, placed: Array[Building]) -> void:
+	for entry: Array in plan:
+		var area: Rect2i = entry[0]
+		var defs: Array = entry[1]
+		var limit: int = entry[2]
+		var n := 0
+		var k := 0
+		var misses := 0
+		while n < limit and misses < defs.size():
+			var d: BuildingDef = defs[k % defs.size()]
+			k += 1
+			var spot := _starting_spot(d, area)
+			if spot.is_empty():
+				misses += 1
+				continue
+			misses = 0
+			var b := buildings.place(d, spot.origin, spot.rot, false)
+			if b:
+				b.private = true
+				placed.append(b)
+				n += 1
+
+
+## A few older buildings have been upgraded already, and shops have takings waiting.
+func _finish_starting_town(placed: Array[Building]) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	for b in placed:
+		if b.def.category in [BuildingDef.Category.RESIDENTIAL, BuildingDef.Category.COMMERCIAL] and rng.randf() < 0.3:
+			b.level = 2 if rng.randf() < 0.7 else 3
+			b._rebuild_model()
+		if b.def.category == BuildingDef.Category.COMMERCIAL:
+			b.store_cap = 150.0 * b.power()
+			b.stored = b.store_cap * rng.randf_range(0.4, 1.0)
+
+
+## First free spot of `area` where `d` fits, touches a road and faces it ({} if none).
+func _starting_spot(d: BuildingDef, area: Rect2i) -> Dictionary:
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			for rot in [0, 2, 1, 3]:
+				var o := Vector2i(x, y)
+				var sz := d.size_rotated(rot)
+				if not area.encloses(Rect2i(o, sz)) and d.id != &"water_pump":
+					continue
+				if buildings.check_placement(d, o, rot) != "":
+					continue
+				var face := _road_side(o, sz)
+				if face < 0:
+					continue
+				# Turn the front (rot 0 = south) towards the road.
+				return {"origin": o, "rot": [0, 1, 2, 3][face] if d.footprint.x == d.footprint.y else rot}
+	return {}
+
+
+## Which side of the rectangle touches a road: 0 south, 1 east, 2 north, 3 west (-1 = none).
+func _road_side(o: Vector2i, sz: Vector2i) -> int:
+	for x in range(o.x, o.x + sz.x):
+		if buildings.is_road_at(Vector2i(x, o.y + sz.y)):
+			return 0
+		if buildings.is_road_at(Vector2i(x, o.y - 1)):
+			return 2
+	for y in range(o.y, o.y + sz.y):
+		if buildings.is_road_at(Vector2i(o.x + sz.x, y)):
+			return 1
+		if buildings.is_road_at(Vector2i(o.x - 1, y)):
+			return 3
+	return -1
 
 
 ## Runs the systems in dependency order. One call = one game day.
@@ -256,8 +408,8 @@ func town_hall_level() -> int:
 ## "" or why another `def` can't be built (count limit of the Town Hall level).
 func count_problem(def: BuildingDef) -> String:
 	var limit := TownHallRules.max_count(def, town_hall_level())
-	if limit >= 0 and buildings.count(def.id) >= limit:
-		return "Limit reached (%d/%d). Upgrade the Town Hall for more." % [buildings.count(def.id), limit]
+	if limit >= 0 and buildings.count_owned(def.id) >= limit:
+		return "Limit reached (%d/%d). Upgrade the Town Hall for more." % [buildings.count_owned(def.id), limit]
 	return ""
 
 
@@ -462,7 +614,7 @@ func _apply_save(d: Dictionary) -> void:
 	clock._last_month = int(clock.date_dict().month)
 	clock.set_speed(clampi(int(d.clock.get("speed", 1)), 0, 3))
 	var cam: Dictionary = d.get("camera", {})
-	camera_rig.set_view(35.0, 50.0, 85.0)
+	camera_rig.set_view(35.0, 50.0, 110.0 if starter_town else 85.0)
 	camera_rig.focus(Vector3(float(cam.get("x", 0.0)), 0, float(cam.get("z", 0.0))), -1, true)
 	if skipped > 0:
 		call_deferred("notify", "%d building(s) in the save could not be restored." % skipped, "warning")

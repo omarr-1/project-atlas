@@ -17,6 +17,8 @@ func _ready() -> void:
 		await _save(out)
 		get_tree().quit()
 		return
+	# Modes that grow a city with the bot start from the empty map (the bot builds on fixed spots).
+	City.starter_town = mode in ["start", "newcity", "menu"]
 	var city: City = load("res://scenes/city/city.tscn").instantiate()
 	get_tree().root.add_child(city)
 	await get_tree().process_frame
@@ -245,6 +247,46 @@ func _ready() -> void:
 		cam.set_view(30, 40, 320)
 		await _wait(1.5)
 		await _save(out.replace(".png", "_wide.png"))
+		get_tree().quit()
+		return
+	if mode == "start":
+		# The starting town: what's in it, does it run, and how does it look.
+		Game.tutorial_done = true
+		var cats := {}
+		for x in city.buildings.buildings.values():
+			var xb := x as Building
+			if not xb.def.is_road():
+				cats[xb.def.id] = int(cats.get(xb.def.id, 0)) + 1
+		print("START buildings ", cats)
+		print("START housing %d pop %d jobs %d" % [city.population.housing, city.population.population, city.population.jobs])
+		var m0 := city.economy.money
+		city.sync_simulation = true
+		for d in 30:
+			city.clock.day += 1
+			city._on_day(city.clock.day)
+		city.sync_simulation = false
+		var sup: Dictionary = city.hud.supplies()
+		print("START after 30 days: pop %d happy %.0f%% supplies %.0f%% (%s) money %+d" % [city.population.population,
+			city.population.satisfaction * 100.0, float(sup.level) * 100.0, sup.worst, int(city.economy.money - m0)])
+		print("START ", String(sup.text).replace("\n", " | "))
+		var stored := 0.0
+		for x in city.buildings.buildings.values():
+			stored += (x as Building).stored
+		print("START coins waiting %d" % int(stored))
+		var states := {}
+		for x in city.buildings.buildings.values():
+			var xb := x as Building
+			if xb.state != Building.State.OPERATING and not xb.def.is_road():
+				var k := "%s:%s" % [xb.def.id, Building.State.keys()[xb.state]]
+				states[k] = int(states.get(k, 0)) + 1
+		print("START not working ", states)
+		city.clock.set_speed(1)
+		city.camera_rig.focus(city.buildings.grid.cell_to_world(Vector2i(44, 50)), 120.0, true)
+		await _wait(1.5)
+		await _save(out)
+		city.camera_rig.focus(city.buildings.grid.cell_to_world(Vector2i(43, 46)), 55.0, true)
+		await _wait(1.0)
+		await _save(out.replace(".png", "_close.png"))
 		get_tree().quit()
 		return
 	if mode == "ui":

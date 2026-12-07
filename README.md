@@ -87,6 +87,14 @@ Menu → Settings → **Graphics quality** and pick *Low* (no ambient occlusion,
 - Citizens, happiness, supplies and traffic still run in the background and decide how much each
   building earns.
 
+### Lively starting town (build 19)
+- A new city starts as a busy little town of about 580 citizens: a road grid around the Town Hall,
+  about 45 homes (houses, townhouses, apartments, villas), shops, cafés and a market on the main street,
+  a school, clinic, police and fire station, water pumps, wind and solar by the river, farms, a
+  workshop and a warehouse, and little parks in the middle of the blocks.
+- These buildings belong to the town (no upkeep, they don't count towards Town Hall limits); some are
+  already level 2-3 and the shops have coins ready to collect. Rivals notice you at 1,000 citizens.
+
 ## Controls
 | Action | Keys |
 |---|---|
